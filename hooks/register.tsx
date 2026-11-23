@@ -34,7 +34,7 @@ import type {
 } from './monitor/types'
 import { isFresh, mergeShared, parseShared, sharedPath } from './shared'
 import type { Shared } from './shared'
-import { endAgent, newestDocument, parseTasks, startAgent } from './harness'
+import { endAgent, newestDocument, parseTasks, startAgent, withDocument } from './harness'
 import type { HarnessState } from './harness'
 import { trackTool } from './tools'
 import { demoSeason } from './season'
@@ -347,7 +347,7 @@ export const register: Register = on => {
           try {
             const dir = `${e.cwd}/odd/tasks`
             const name = newestDocument(await $.fs.list(dir))
-            harness = { ...harness, tasks: name ? parseTasks(await $.fs.read(`${dir}/${name}`)) : undefined }
+            harness = withDocument(harness, name ? parseTasks(await $.fs.read(`${dir}/${name}`)) : undefined)
           } catch {
             harness = { ...harness, tasks: undefined }
           }

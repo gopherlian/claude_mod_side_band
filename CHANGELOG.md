@@ -6,6 +6,10 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The GentleAI group follows ODD: the `Tasks` row counts the rows of a task table (done with a commit hash or a
+  merge), and the `Step` row reads `ODD · explore`, `implement` or `close` instead of staying empty.
+
 ## [1.8.0] - 2026-11-20
 
 ### Added

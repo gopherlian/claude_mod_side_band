@@ -18,7 +18,10 @@ group dropped when rows or width run short (priority after System).
   apply, verify, archive): `Step  ●●●●●●○○ 6/8 apply`, pips filled up to its place, cyan, the rest faint;
 - `jd-judge-*` is `judgment day · judging`, `jd-fix-agent` is `judgment day · fixing`, `review-<lens>` is
   `review · <lens>`; a flow with no order has no pips;
-- any other subagent (`Explore`, `general-purpose`) sets no step; the step stays after its subagent ends. No step yet:
+- an `Explore` subagent is `ODD · explore`, unless the step is an SDD one (an SDD session keeps its step); and a
+  feature document in hand (R5) puts a session with no step of another flow on `ODD · implement`, or `ODD · close`
+  once every task is done. ODD has no order the band can see, so it has no pips;
+- any other subagent (`general-purpose`) sets no step; the step stays after its subagent ends. No step yet:
   the pips are all empty and a dash takes the place of the name (`Step  ○○○○○○○○ -`).
 
 **R4 (now).** A `Now` row SHALL say what is running: `▸` and the task of the oldest running subagent (its `description`),
@@ -27,7 +30,9 @@ and `+N` when others run too. It is read whole: what does not fit goes on furthe
 (`Now   · T3 strip layout`); with that either, `Now   -`.
 
 **R5 (tasks).** Where the project has `odd/tasks/<feature>.md`, the newest of them, a `Tasks` row SHALL draw a bar in the green of the CPU bar (`▬` filled, `─` the rest in
-faint grey) and `done/total` of the checkboxes under its `## Tasks` heading. With no document, no checkbox, or every box done
+faint grey) and `done/total` of the tasks under its `## Tasks` heading. A task is a checkbox line, or a row of a table whose first cell
+is its id (`T3`); a row is done when its `Commit` cell holds a commit hash or its `Status` says it was merged, and
+the first open one is named by its id, its `Specs` and its `Route` (`T3 S3 inline`). With no document, no checkbox, or every box done
 (no work in hand), the row is still drawn: an empty bar and `-/-`, dim.
 
 **R6 (strip).** In the strip the same rows, cut at the bottom to the column's rows, in the width of a column (28 to 40).
