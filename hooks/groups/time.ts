@@ -6,6 +6,7 @@ import { FRAME_COLUMNS, frameLines } from '../sections/frame'
 import { blank } from '../sections/usage'
 import type { Line } from '../sections/usage'
 import { wrapParts } from '../sections/wrap'
+import { versionLine } from '../update'
 import { widgets } from '../widgets'
 import { ICON_CELLS } from '../widgets/weather'
 import type { Group, GroupContext } from './types'
@@ -25,6 +26,8 @@ const timeLines = (ctx: GroupContext): Line[] => {
   const outlook = outlookLines(ctx)
   const timer = timerLine(ctx)
   const extra = [...outlook, ...timer]
+  // In the strip the version of the band is the last row, below the rest: it never takes a row the clock needs.
+  const version = ctx.budget !== undefined && ctx.update ? [versionLine(ctx.update, ctx.columns)] : []
   const isStrip = ctx.budget !== undefined
   const blockRows = isStrip
     ? Math.max(1, Math.min(MAX_BLOCK_ROWS, (ctx.budget ?? 0) - 2 - extra.length))
@@ -48,14 +51,14 @@ const timeLines = (ctx: GroupContext): Line[] => {
     else if (outlook.length > 0) lines.push(blank())
   }
 
-  for (const line of extra) {
+  for (const line of [...extra, ...version]) {
     if (ctx.budget === undefined || lines.length < ctx.budget) lines.push(line)
   }
 
   return lines
 }
 
-/** Today's outlook under the frame: one row where it fits, two where it does not, centred. */
+/** Today's outlook under the frame: one row where it fits, two where it does not (in the strip, one, without UV), centred. */
 const outlookLines = (ctx: GroupContext): Line[] => {
   const f = ctx.weather.forecast
   if (!f) return []
@@ -75,7 +78,12 @@ const outlookLines = (ctx: GroupContext): Line[] => {
   const lead = ctx.weather.icon ? `${ctx.weather.icon}  · ` : ''
   const leadCells = lead ? ICON_CELLS + 4 : 0
   const isSplit = outlook.length === 2 && leadCells + joined.length > ctx.columns
-  const rows = outlook.length === 2 && !isSplit ? [joined] : outlook
+  // In the strip the outlook is one row: where the UV index does not fit it is left out. Stacked, it takes a row of its own.
+  const rows = ctx.budget !== undefined && outlook.length === 2
+    ? [isSplit ? (outlook[0] ?? '') : joined]
+    : outlook.length === 2 && !isSplit
+      ? [joined]
+      : outlook
 
   // A row that is still too wide goes on further rows, whole parts first; the icon leads the first of them.
   const lines = rows.flatMap((text, index) => {

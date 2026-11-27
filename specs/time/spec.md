@@ -23,7 +23,8 @@ place, sky; the temperature is last to go.)
 dot (terminals often draw the icon two cells wide), then high and low (`↑24° ↓15°`), chance of rain (`rain 3%`) and the
 UV index (`UV 3`): `☁  · ↑24° ↓15° · rain 3% · UV 3`.
 Sunrise and sunset are not drawn, so the row is short enough to sit centred. When it does not fit on one row, the UV
-index takes a row of its own, centred, uncut; where a part alone is wider than a row, each part takes a row.
+index takes a row of its own, centred, uncut; where a part alone is wider than a row, each part takes a row. In the
+strip the outlook is always one row: where `UV 3` does not fit, it is left out.
 
 **R4.** While the weather is loading the group SHALL show `weather…`; when it fails, `no weather`.
 

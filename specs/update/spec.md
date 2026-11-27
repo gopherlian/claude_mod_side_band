@@ -36,7 +36,8 @@ version below the published one counts as not installed.
 
 Where the text does not fit the row, the version alone SHALL be drawn. The version that runs SHALL be drawn as soon
 as it is read, before the published one is fetched. A working copy the session watches reloads
-itself when pulled, and then draws its new version, dim. The strip (side by side) draws no version.
+itself when pulled, and then draws its new version, dim. The strip (side by side) draws it as the last row of the Time column instead, right-aligned and in the same colours,
+where a row is left: the clock never gives up a row for it.
 
 - *Given* `1.2.3` installed and nothing newer, *Then* the row above `━━ Claude` ends with `v1.2.3`, dim.
 - *Given* a clean working copy on `main` and `1.2.4` published, *Then* `git pull --ff-only` runs and the row reads

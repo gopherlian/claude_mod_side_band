@@ -12,6 +12,11 @@ All notable changes to this mod are written here. The format follows
   wide enough to dock). A window that cannot dock a pane still shows the strip on `right`.
 - At the bottom, collapsing the row with the engine's `[-]` raises a toast that says how to expand it again
   (ctrl+x ctrl+a), since a collapsed row draws nothing.
+- The strip draws the version of the mod as the last row of the Time column.
+
+### Changed
+- In the strip the outlook is always one row: where `UV` does not fit it is left out instead of taking a row of its
+  own, and the clock gets that row.
 
 ## [1.8.1] - 2026-11-23
 

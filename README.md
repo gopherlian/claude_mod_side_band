@@ -164,7 +164,8 @@ right, each one compact:
 The columns need 99 columns across to show all four groups (130 where the GentleAI group is drawn). Fewer than that and
 whole groups are dropped, Docker first, then GentleAI, then System, then Project, then Claude; the time always stays. Width left over is shared among the columns. The strip is
 never taller than the rows the pane has, and a column that is taller is cut at the bottom, the least important row
-first. The band asks for 8 rows when it opens, which is what the tallest column needs. The
+first. In the strip the weather outlook is one row (`UV` is left out where it does not fit) and the version of the mod
+is the last row of the Time column. The band asks for 8 rows when it opens, which is what the tallest column needs. The
 credit follows the columns where there are rows for all of it.
 
 **How rows are shared out in a docked band.** Each group has a priority. When there are fewer rows than groups need, whole groups are

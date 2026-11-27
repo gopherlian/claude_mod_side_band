@@ -50,7 +50,8 @@ space on each side.
 **R15 (compact forms).** In the strip each group SHALL draw a compact form, its rows in order of importance so that
 cutting at the bottom always leaves something whole:
 
-- Time: the frame with the big clock and the weather text, then the outlook and the timer; the frame is never cut.
+- Time: the frame with the big clock and the weather text, then the outlook (one row, without `UV` where it does not
+  fit), the timer and the version of the mod; the frame is never cut.
 - Claude: `Context` and its bar on one row, `Session`, `Weekly`, the cost row, the model row, the
   tools row.
 - Project: the branch and its state (`3 changed ↑2`).

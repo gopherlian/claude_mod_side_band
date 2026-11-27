@@ -156,13 +156,15 @@ test('the compact Project column is the branch and its state, hidden outside a r
 test('the time column is shaped to its rows: big clock with room, text without, outlook only where rows are left', () => {
   const rows = (budget: number, columns = 26) => texts(time.strip!.lines(ctx({ columns, budget })))
 
-  expect(rows(8)).toHaveLength(8)
+  expect(rows(8)).toHaveLength(7)
   expect(rows(8)[0]).toMatch(/^┏━+┓$/)
   expect(rows(8).join('\n')).toMatch(/[█▀▄]/)
-  expect(rows(8).slice(-2)).toEqual([expect.stringContaining('rain 8%'), expect.stringContaining('UV 3')])
+  expect(rows(8).slice(-1)).toEqual([expect.stringContaining('rain 8%')])
 
   expect(rows(5)).toHaveLength(5)
-  expect(rows(5).join('\n')).not.toMatch(/[█▀▄]/)
+  expect(rows(5).join('\n')).toMatch(/[█▀▄]/)
+  expect(rows(4)).toHaveLength(4)
+  expect(rows(4).join('\n')).not.toMatch(/[█▀▄]/)
   expect(rows(3)).toHaveLength(3)
   expect(rows(3).join('\n')).not.toMatch(/rain/)
   for (const budget of [3, 4, 5, 6, 7, 8]) {
@@ -174,4 +176,30 @@ test('the time column is shaped to its rows: big clock with room, text without, 
 test('without a budget the time group is what it always was', () => {
   expect(time.lines(ctx({ budget: undefined, columns: 30 }))).toEqual(time.lines(ctx({ columns: 30, budget: undefined, rows: 54 })))
   expect(time.lines(ctx({ budget: undefined, columns: 30 })).length).toBeGreaterThan(0)
+})
+
+test('in the strip the outlook is one row: where UV does not fit it is left out, never put on a row of its own', () => {
+  const outlook = (columns: number) => texts(time.strip!.lines(ctx({ columns, budget: 9 }))).filter(row => /rain/.test(row))
+
+  expect(outlook(40)).toEqual([expect.stringMatching(/↑26° ↓21° · rain 8% · UV 3$/)])
+  expect(outlook(26)).toEqual([expect.stringMatching(/↑26° ↓21° · rain 8%$/)])
+  expect(texts(time.strip!.lines(ctx({ columns: 26, budget: 9 }))).some(row => /^\s*UV 3$/.test(row))).toBe(false)
+})
+
+test('in the strip the version of the band is the last row of the time column, right-aligned, where a row is left', () => {
+  const update = { status: 'current', version: '1.9.0' } as const
+  const rows = (budget: number) => texts(time.strip!.lines(ctx({ columns: 26, budget, update })))
+
+  expect(rows(8).at(-1)).toBe('v1.9.0'.padStart(26))
+  expect(rows(8)).toHaveLength(8)
+  // The clock keeps its rows: the version is the first thing the cut takes.
+  expect(rows(7)).toHaveLength(7)
+  expect(rows(7).at(-1)).toMatch(/rain 8%/)
+  expect(texts(time.strip!.lines(ctx({ columns: 26, budget: 8 }))).join('\n')).not.toMatch(/v1\.9\.0/)
+})
+
+test('stacked, the time group draws no version row and keeps its two-row outlook', () => {
+  const update = { status: 'current', version: '1.9.0' } as const
+
+  expect(texts(time.lines(ctx({ columns: 26, budget: undefined, update }))).join('\n')).not.toMatch(/v1\.9\.0/)
 })
