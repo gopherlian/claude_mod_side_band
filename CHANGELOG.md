@@ -6,6 +6,8 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-11-27
+
 ### Changed
 - In the strip GentleAI and Project share one column, GentleAI above and Project below, each under its own rule, in
   the width Project had; what does not fit is cut where the column ends.
