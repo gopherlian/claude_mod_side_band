@@ -83,6 +83,8 @@ export const register: Register = on => {
   let position: Position = 'right'
   /** Whether `/band` hid the band; held here so the row above the prompt need not ask the store each second. */
   let isHidden = false
+  /** Whether the person had collapsed the row above the prompt at its last draw, so the notice comes once. */
+  let wasCollapsed = false
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -650,6 +652,13 @@ export const register: Register = on => {
     const isPane = e.component === 'Pane' && e.requestId === PANE
     const isAbove = e.component === 'AbovePrompt' && position === 'bottom' && !e.props.hasSurvey && (!isHidden || isDemo)
     if (!isPane && !isAbove) return next(e)
+
+    // The engine's own [-] collapses the row above the prompt and then draws nothing of it, and /band cannot
+    // expand it; a toast, once for each collapse, says how.
+    if (e.component === 'AbovePrompt') {
+      if (e.props.isCollapsed && !wasCollapsed) $.ui.toast('Side band collapsed. Press ctrl+x ctrl+a to expand it.')
+      wasCollapsed = e.props.isCollapsed
+    }
 
     const { Box, Text } = $.ui.resolve(e)
     // Docked, the groups are stacked in a narrow column; anywhere else (inline above the prompt,

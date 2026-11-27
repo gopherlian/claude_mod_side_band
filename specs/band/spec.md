@@ -88,6 +88,12 @@ ask for a seat, so this is the one case where the choice cannot be honoured. In 
 prompt may take, and SHALL be drawn only while the band is shown (`/band` hides it there too) or the demonstration is
 on, and not while a survey holds that row.
 
+**R19b.** The engine lets the person collapse the row above the prompt (its own `[-]`, or ctrl+x ctrl+a) and then draws
+nothing of it, and `/band` cannot expand it. In `bottom`, while the band is shown, the band SHALL raise a toast
+`Side band collapsed. Press ctrl+x ctrl+a to expand it.` once each time the row becomes collapsed, and none otherwise.
+
+- *Given* position `bottom` and the row collapsed, *When* it is drawn again, *Then* no second toast is raised.
+
 **R7.** The band SHALL redraw every second so the clock, the timer and the pace tick stay live.
 
 **R8.** The machine SHALL be read at most once per refresh interval (5 seconds by default, see

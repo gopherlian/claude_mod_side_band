@@ -30,6 +30,7 @@ const PANE = {
 let opened: Record<string, unknown> = {}
 let openCount = 0
 let closed: string[] = []
+let toasts: string[] = []
 /** What the band keeps across sessions: `$.store`. */
 let stored: Record<string, unknown> = {}
 
@@ -71,6 +72,7 @@ const draw = async (
 ) => {
   openCount = 0
   closed = []
+  toasts = []
   stored = { ...fakes.store }
   // Nothing sits beneath the mod: each hook here stands for the engine.
   on('command.register', () => ({ value: { command: 'band' } }))
@@ -86,6 +88,11 @@ const draw = async (
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.close', (_, e) => {
     closed.push(String((e as { id?: string }).id))
+
+    return { value: undefined }
+  })
+  on('ui.toast', (_, e) => {
+    toasts.push(String((e as { text?: string }).text))
 
     return { value: undefined }
   })
@@ -488,4 +495,36 @@ test('in the right position nothing is drawn above the prompt', async ($, on) =>
   const tree = await draw($, on, 210, {}, { mount: 'AbovePrompt' })
 
   expect(holderOf(tree, /┏━/)).toBeUndefined()
+})
+
+const COLLAPSED = 'Side band collapsed. Press ctrl+x ctrl+a to expand it.'
+
+test('in the bottom position a collapsed row says so in a toast, since nothing of it is drawn', async ($, on) => {
+  await draw($, on, 210, { isCollapsed: true }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+
+  expect(toasts).toEqual([COLLAPSED])
+})
+
+test('the toast comes once for each collapse, not at every redraw', async ($, on) => {
+  await draw($, on, 210, { isCollapsed: true }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+  const ui = await $.ui.mount({ ...ABOVE, props: { ...ABOVE.props, bodyColumns: 210, isCollapsed: true } })
+  await ui.drawn()
+  await ui.unmount()
+
+  expect(toasts).toEqual([COLLAPSED])
+})
+
+test('an expanded row raises no toast', async ($, on) => {
+  await draw($, on, 210, { isCollapsed: false }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+  expect(toasts).toEqual([])
+})
+
+test('a hidden band raises no collapse toast', async ($, on) => {
+  await draw($, on, 210, { isCollapsed: true }, { store: { position: 'bottom', isHidden: true }, mount: 'AbovePrompt' })
+  expect(toasts).toEqual([])
+})
+
+test('in the right position a collapsed row raises no toast', async ($, on) => {
+  await draw($, on, 210, { isCollapsed: true }, { mount: 'AbovePrompt' })
+  expect(toasts).toEqual([])
 })
