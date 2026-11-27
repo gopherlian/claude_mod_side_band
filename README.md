@@ -200,7 +200,7 @@ it feels, the date, the place and the sky; the temperature stays.)
 ### 2. Claude
 
 What this session and your plan are using. Right-aligned on the row above its name, dim, is the version of the mod
-that runs (see [Updates](#updates)).
+that runs (see [Updates](#updates)); in the strip it is the last row of the Time column instead.
 
 <p align="center"><img src="docs/img/claude.svg" alt="The Claude group"></p>
 
