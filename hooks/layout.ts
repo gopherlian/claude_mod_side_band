@@ -55,6 +55,12 @@ export const maxRows = (total: number): number =>
 export const rowBudget = (placement: string | undefined, bodyRows: number | undefined, screenRows: number): number =>
   placement === 'dock' ? Number.POSITIVE_INFINITY : (bodyRows ?? Math.max(5, screenRows - 3))
 
+/** Where the band sits: the docked pane on the right, or the strip as the row above the prompt. */
+export type Position = 'right' | 'bottom'
+
+/** Rows the strip may take as the row above the prompt: what it needs, and no more than that row may take. */
+export const bottomBudget = (maxRows: number): number => Math.max(1, Math.min(STRIP_ROWS, maxRows))
+
 /** Packs chunks, in order, into rows of at most `columns` cells. */
 const pack = (chunks: Chunk[], columns: number): string[] => {
   const rows: string[] = []

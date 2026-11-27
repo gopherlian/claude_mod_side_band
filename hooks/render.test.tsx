@@ -26,8 +26,19 @@ const PANE = {
   },
 } as const
 
-/** What the band last asked `$.ui.open` for. */
+/** What the band last asked `$.ui.open` for, and how many panes it opened and closed. */
 let opened: Record<string, unknown> = {}
+let openCount = 0
+let closed: string[] = []
+/** What the band keeps across sessions: `$.store`. */
+let stored: Record<string, unknown> = {}
+
+const ABOVE = {
+  plugin: 'side-band',
+  component: 'AbovePrompt',
+  surface: 'terminal',
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, scroll: { offset: 0, bodyRows: 12 }, view: {} },
+} as const
 
 type Drawn = { type: string; props?: Record<string, unknown>; children?: (Drawn | string)[] }
 
@@ -52,12 +63,20 @@ const draw = async (
   fakes: {
     fetch?: (url: string) => string | undefined
     run?: (argv: string[]) => { exitCode: number; stdout: string } | undefined
+    /** What `$.store` holds before the session starts. */
+    store?: Record<string, unknown>
+    /** Where the band is drawn: its pane (the default) or the row above the prompt. */
+    mount?: 'Pane' | 'AbovePrompt'
   } = {},
 ) => {
+  openCount = 0
+  closed = []
+  stored = { ...fakes.store }
   // Nothing sits beneath the mod: each hook here stands for the engine.
   on('command.register', () => ({ value: { command: 'band' } }))
   on('ui.open', (_, e) => {
     opened = e as unknown as Record<string, unknown>
+    openCount += 1
 
     return { value: { isPlaced: true } }
   })
@@ -65,8 +84,18 @@ const draw = async (
     value: { ok: true, status: 200, text: fakes.fetch?.(String((e as { url?: string }).url)) ?? WEATHER },
   }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('store.get', () => ({ value: undefined }))
-  on('store.set', () => ({ value: undefined }))
+  on('ui.close', (_, e) => {
+    closed.push(String((e as { id?: string }).id))
+
+    return { value: undefined }
+  })
+  on('ui.panes', () => ({ value: [] }))
+  on('store.get', (_, e) => ({ value: stored[(e as { key: string }).key] }))
+  on('store.set', (_, e) => {
+    stored[(e as { key: string }).key] = (e as { value: unknown }).value
+
+    return { value: undefined }
+  })
   on('clock.now', () => ({ value: Date.parse('2026-11-16T10:00:00Z') }))
   on('clock.every', () => ({ value: 1 }))
   on('clock.after', () => ({ value: 1 }))
@@ -75,7 +104,8 @@ const draw = async (
   }))
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns, ...paneProps } })
+  const base = fakes.mount === 'AbovePrompt' ? ABOVE : PANE
+  const ui = await $.ui.mount({ ...base, props: { ...base.props, bodyColumns, ...paneProps } })
   const tree = (await ui.drawn()) as unknown as Drawn
   await ui.unmount()
 
@@ -353,4 +383,109 @@ test('a clean working copy on main pulls a newer version and asks for a restart'
 
   expect(above.trim()).toBe('v1.2.4: restart')
   expect(ran.filter(argv => argv.includes('pull'))).toEqual([['git', '-C', expect.any(String), 'pull', '--ff-only']])
+})
+
+// ── position: right or bottom ────────────────────────────────────────────────
+
+const run = ($: Parameters<typeof draw>[0], args: string, columns = 212) =>
+  $.command.run({
+    command: 'band',
+    args,
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: true, columns },
+  })
+
+test('/band position says where the band sits, the right by default', async ($, on) => {
+  await draw($, on, 40)
+
+  expect((await run($, 'position')).text).toBe('Side band sits on the right. Use /band position right|bottom to change it.')
+})
+
+test('/band position bottom moves it, remembers it, and closes the pane', async ($, on) => {
+  await draw($, on, 40)
+
+  expect((await run($, 'position bottom')).text).toBe('Side band moved to the bottom.')
+  expect(stored.position).toBe('bottom')
+  expect(closed).toEqual(['side-band'])
+  expect((await run($, 'position')).text).toBe('Side band sits at the bottom. Use /band position right|bottom to change it.')
+})
+
+test('/band position right brings the pane back, a twelfth wide', async ($, on) => {
+  await draw($, on, 40, {}, { store: { position: 'bottom' } })
+
+  expect((await run($, 'position right')).text).toBe('Side band moved to the right.')
+  expect(stored.position).toBe('right')
+  expect(opened.columns).toBe(28 + 4)
+})
+
+test('/band position refuses any other value and keeps the position', async ($, on) => {
+  await draw($, on, 40)
+
+  expect((await run($, 'position left')).text).toBe('"left" is not valid. Use right or bottom.')
+  expect(stored.position).toBeUndefined()
+  expect(closed).toEqual([])
+})
+
+test('a hidden band stays hidden when its position changes', async ($, on) => {
+  await draw($, on, 40, {}, { store: { isHidden: true } })
+  const before = openCount
+  await run($, 'position bottom')
+  await run($, 'position right')
+
+  expect(openCount).toBe(before)
+  expect(stored.isHidden).toBe(true)
+})
+
+test('in the bottom position /band open opens no pane, and a new session opens none', async ($, on) => {
+  await draw($, on, 40, {}, { store: { position: 'bottom' } })
+  const before = openCount
+  await run($, 'open')
+
+  expect(openCount).toBe(before)
+})
+
+test('in the bottom position /band shows and hides the strip without a pane', async ($, on) => {
+  await draw($, on, 40, {}, { store: { position: 'bottom', isHidden: true } })
+  const before = openCount
+
+  expect((await run($, '')).text).toBe('Side band shown. /band hides it.')
+  expect(stored.isHidden).toBe(false)
+  expect((await run($, '')).text).toBe('Side band hidden. /band shows it again.')
+  expect(stored.isHidden).toBe(true)
+  expect(openCount).toBe(before)
+})
+
+test('in the bottom position the strip is the row above the prompt, in any window', async ($, on) => {
+  const tree = await draw($, on, 210, {}, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+
+  expect(holderOf(tree, /━━ Claude/)?.props?.flexDirection).toBe('row')
+  expect(holderOf(tree, /━━ Claude/)).toBe(holderOf(tree, /┏━/))
+})
+
+const rowsOf = (t: Drawn) => (t.children ?? []).filter(c => typeof c !== 'string').length
+
+test('the strip above the prompt is no taller than 8 rows', async ($, on) => {
+  const tree = await draw($, on, 210, { maxRows: 30 }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+
+  expect(rowsOf(tree)).toBeLessThanOrEqual(8)
+  expect(rowsOf(tree)).toBeGreaterThan(5)
+})
+
+test('the strip above the prompt is no taller than the room that row is given', async ($, on) => {
+  const tree = await draw($, on, 210, { maxRows: 5 }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+
+  expect(rowsOf(tree)).toBeLessThanOrEqual(5)
+})
+
+test('in the bottom position a hidden band draws nothing above the prompt, the demonstration draws it anyway', async ($, on) => {
+  const hidden = await draw($, on, 210, {}, { store: { position: 'bottom', isHidden: true }, mount: 'AbovePrompt' })
+
+  expect(holderOf(hidden, /━━ Claude/)).toBeUndefined()
+  expect(holderOf(hidden, /┏━/)).toBeUndefined()
+})
+
+test('in the right position nothing is drawn above the prompt', async ($, on) => {
+  const tree = await draw($, on, 210, {}, { mount: 'AbovePrompt' })
+
+  expect(holderOf(tree, /┏━/)).toBeUndefined()
 })

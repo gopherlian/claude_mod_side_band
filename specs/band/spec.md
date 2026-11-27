@@ -71,6 +71,23 @@ two, the time first as text with one, and the outlook and the timer where rows a
 
 **R18 (opening).** The band SHALL ask for 8 body rows when it opens, what the tallest column needs.
 
+**R19 (position).** The band SHALL sit where the person chose, `right` or `bottom`, remembered across sessions, `right`
+by default. In `right` it is the pane, docked beside the chat where the engine can dock it (fullscreen, 110 columns or
+more) and, where it cannot, inline above the prompt as the strip (R13): the engine seats a pane itself and gives no way to
+ask for a seat, so this is the one case where the choice cannot be honoured. In `bottom` no pane is open: the strip
+(R13) is the row above the prompt, at any window size.
+
+- *Given* position `right` in a fullscreen window of 212 columns, *Then* the band is the docked pane, stacked (R3).
+- *Given* position `bottom` in a fullscreen window of 212 columns, *Then* no pane is open and the strip is drawn as the
+  row above the prompt.
+- *Given* position `bottom` in a window of 90 columns, *Then* the strip is drawn above the prompt.
+- *Given* position `right` in a window where the engine cannot dock the pane, *Then* the pane sits above the prompt and
+  draws the strip.
+
+**R19a.** In `bottom` the strip SHALL NOT be taller than `STRIP_ROWS` (8) rows nor than the rows the row above the
+prompt may take, and SHALL be drawn only while the band is shown (`/band` hides it there too) or the demonstration is
+on, and not while a survey holds that row.
+
 **R7.** The band SHALL redraw every second so the clock, the timer and the pace tick stay live.
 
 **R8.** The machine SHALL be read at most once per refresh interval (5 seconds by default, see
@@ -101,4 +118,4 @@ SHALL be ignored, and the band reads for itself.
 
 **R12.** The band SHALL send nothing off the machine except the weather request to `api.open-meteo.com` with the
 coordinates of the fixed place (Valencia). It SHALL write nothing except `~/.claude/side-band-limits.json`,
-`~/.claude/side-band-state.json` and its own store (whether it is hidden, the refresh interval). It SHALL NOT change files, repositories or containers.
+`~/.claude/side-band-state.json` and its own store (whether it is hidden, where it sits, the refresh interval). It SHALL NOT change files, repositories or containers.

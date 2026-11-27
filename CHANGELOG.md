@@ -6,6 +6,11 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `/band position right|bottom` chooses where the band sits, whatever the window size, and remembers it: on the right
+  (the docked pane, as before) or at the bottom (the strip as the row above the prompt, even in a fullscreen window
+  wide enough to dock). A window that cannot dock a pane still shows the strip on `right`.
+
 ## [1.8.1] - 2026-11-23
 
 ### Fixed

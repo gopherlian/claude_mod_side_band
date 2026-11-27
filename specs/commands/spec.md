@@ -25,8 +25,8 @@ the choice for later sessions. It answers `Side band hidden. /band shows it agai
 
 **R5.** When the countdown ends, the band SHALL show `Timer done` in green and raise a `Timer done` toast, once.
 
-**R6.** The command SHALL be registered with a description that names `refresh <seconds>`, `timer <minutes>` and
-`demo`.
+**R6.** The command SHALL be registered with a description that names `position right|bottom`, `refresh <seconds>`,
+`timer <minutes>` and `demo`.
 
 **R7 (demo).** `/band demo` SHALL turn on a demonstration: the band is shown and draws every element it has with
 made-up readings that move a little each second (the weather and its outlook, the context and its runs, Session and
@@ -38,3 +38,15 @@ NOT be written to the files the bands share, and SHALL NOT raise the timer's toa
 
 - *Given* a machine without docker, *When* `/band demo` runs, *Then* the band draws three containers.
 - *Given* the demonstration is on, *When* `/band demo` runs, *Then* the band shows the real readings again.
+
+**R8 (position).** `/band position` SHALL answer where the band sits (`Side band sits on the right. Use /band position
+right|bottom to change it.`, or `Side band sits at the bottom. …`). `/band position right` and `/band position bottom`
+SHALL move it live, remember it, and answer `Side band moved to the right.` or `Side band moved to the bottom.` Any
+other value SHALL be refused with `"<value>" is not valid. Use right or bottom.` and SHALL NOT change the position.
+
+- *Given* the band is shown on the right, *When* `/band position bottom` runs, *Then* the pane closes and the strip
+  appears above the prompt.
+- *Given* the band is hidden, *When* `/band position bottom` runs, *Then* it stays hidden and the choice is remembered.
+
+**R8a.** `/band open`, `/band` (when it shows the band) and `/band demo` SHALL open the pane only in `right`; in `bottom`
+they only mark the band as shown, and `/band` hides it by the same mark.

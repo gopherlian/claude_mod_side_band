@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { bigText } from './bigdigits'
-import { PADDING_X, compose, dockColumns, fit, maxRows, rowBudget } from './layout'
+import { PADDING_X, compose, dockColumns, fit, maxRows, rowBudget, bottomBudget } from './layout'
 
 const chunks = [
   { text: '18°C', rank: 0 },
@@ -110,4 +110,10 @@ test('a band that cannot scroll keeps to the rows its window gave it', () => {
   expect(rowBudget('widget', 12, 24)).toBe(12)
   expect(rowBudget('inline', undefined, 24)).toBe(21)
   expect(rowBudget(undefined, undefined, 4)).toBe(5)
+})
+
+test('the strip above the prompt takes 8 rows at most, and no more than that row may take, never less than one', () => {
+  expect(bottomBudget(30)).toBe(8)
+  expect(bottomBudget(5)).toBe(5)
+  expect(bottomBudget(0)).toBe(1)
 })

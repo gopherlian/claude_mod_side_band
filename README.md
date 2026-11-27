@@ -76,6 +76,8 @@ The band opens by itself when a session starts. One command controls it:
 | `/band timer <minutes>` | Starts a countdown, from 1 to 600 minutes. It is drawn under the clock. |
 | `/band timer` | Says how much of the countdown is left. |
 | `/band timer off` | Clears it. |
+| `/band position` | Says where the band sits. |
+| `/band position right` / `bottom` | Moves the band to the right (the docked pane, the default) or to the bottom (the strip above the prompt), live, in any window size, and remembers it. |
 | `/band demo` | Turns a demonstration on or off: every element of the band with made-up readings that move (containers, GPU, plan windows, a timer…), to see it all working on any machine. For this session only; nothing is shared or saved. |
 
 When the countdown ends the band shows `⧗ Timer done` in green and raises a `Timer done` toast.
@@ -145,6 +147,10 @@ place. Nothing about your session, files or machine is sent anywhere.
 **What it writes.** `~/.claude/side-band-limits.json` (the shared limits), `~/.claude/side-band-state.json` (the
 shared machine readings and weather) and the mod's own store (whether the band is hidden, and the refresh interval).
 Nothing else.
+
+**Right or bottom.** `/band position bottom` draws the strip above the prompt whatever the window, even a fullscreen one
+wide enough to dock; `/band position right` (the default) docks it. The engine seats a pane itself, so a window that
+cannot dock one (under 110 columns, or not in fullscreen mode) shows the strip above the prompt even on `right`.
 
 **The strip.** A docked band is a narrow column, so it stacks the groups. Where a pane cannot be docked (a terminal
 under 110 columns wide, such as half or a quarter of a screen, or a terminal that is not in fullscreen mode), the

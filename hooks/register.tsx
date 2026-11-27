@@ -5,7 +5,8 @@ import { demo } from './demo'
 import { arrange, groups } from './groups'
 import { arrangeStrip } from './groups/strip'
 import type { GroupContext, SessionStats } from './groups/types'
-import { PADDING_X, STRIP_PADDING_X, STRIP_ROWS, dockColumns, rowBudget } from './layout'
+import { PADDING_X, STRIP_PADDING_X, STRIP_ROWS, bottomBudget, dockColumns, rowBudget } from './layout'
+import type { Position } from './layout'
 import { LIMITS_SYNC_MS, limitsPath, mergeLimits, parseLimits } from './limits'
 import type { Limit } from './limits'
 import { cpuUsage, parseStat } from './monitor/cpu'
@@ -78,16 +79,22 @@ export const register: Register = on => {
   let update: UpdateState | undefined
   /** A check under way: another is not started over it, so a pull never runs twice at once. */
   let isLookingForUpdate = false
+  /** Where the band sits: the docked pane on the right, or the strip as the row above the prompt. */
+  let position: Position = 'right'
+  /** Whether `/band` hid the band; held here so the row above the prompt need not ask the store each second. */
+  let isHidden = false
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'band',
-      description: 'Show or hide the side band; "refresh <seconds>", "timer <minutes>" and "demo" too',
+      description: 'Show or hide the side band; "position right|bottom", "refresh <seconds>", "timer <minutes>" and "demo" too',
     })
     // On by default; only an explicit /band hide is remembered. Opened through
     // our own command, so the engine stamps the window width on it: a plain
     // open would take the engine's default share, far wider than 1/12.
-    if (!(await $.store.get('isHidden'))) {
+    position = (await $.store.get('position')) === 'bottom' ? 'bottom' : 'right'
+    isHidden = Boolean(await $.store.get('isHidden'))
+    if (!isHidden && position === 'right') {
       void $.command
         .run({ command: 'band', args: 'open' })
         .catch(() => $.ui.open({ id: PANE, title: TITLE }))
@@ -520,18 +527,43 @@ export const register: Register = on => {
   // absolute columns, so 1/12 of the window is asked for from the width the
   // engine stamps on the command, never from inside a render: each open draws
   // again. Hiding is remembered.
+  const paneArgs = (e: { presentation?: { columns?: number } }) => ({
+    id: PANE,
+    title: TITLE,
+    columns: dockColumns(e.presentation?.columns ?? 100),
+    rows: STRIP_ROWS,
+  })
+
   on('command.run', { command: 'band' }, async ($, e) => {
     const args = (e.args ?? '').trim()
 
     if (args === 'open') {
-      await $.ui.open({
-        id: PANE,
-        title: TITLE,
-        columns: dockColumns(e.presentation?.columns ?? 100),
-        rows: STRIP_ROWS,
-      })
+      isHidden = false
+      if (position === 'right') await $.ui.open(paneArgs(e))
 
       return { text: '' }
+    }
+
+    // Where the band sits. The engine seats a pane itself (docked in a wide fullscreen window, else above the
+    // prompt) and gives no way to ask for a seat, so the bottom is the row above the prompt, drawn without a pane.
+    if (args.startsWith('position')) {
+      const wanted = args.slice('position'.length).trim()
+      if (wanted === '') {
+        return {
+          text: `Side band sits ${position === 'right' ? 'on the right' : 'at the bottom'}. Use /band position right|bottom to change it.`,
+        }
+      }
+      if (wanted !== 'right' && wanted !== 'bottom') {
+        return { text: `"${wanted}" is not valid. Use right or bottom.` }
+      }
+      position = wanted
+      await $.store.set('position', position)
+      if (!isHidden) {
+        if (position === 'bottom') await $.ui.close({ id: PANE })
+        else await $.ui.open(paneArgs(e))
+      }
+
+      return { text: `Side band moved ${position === 'right' ? 'to the right' : 'to the bottom'}.` }
     }
 
     // The demonstration: every element with made-up readings, drawn over the real ones and never shared.
@@ -539,7 +571,7 @@ export const register: Register = on => {
       isDemo = !isDemo
       isDressed = isDemo && args === 'demo easter'
       if (isDemo) {
-        await $.ui.open({ id: PANE, title: TITLE, columns: dockColumns(e.presentation?.columns ?? 100), rows: STRIP_ROWS })
+        if (position === 'right') await $.ui.open(paneArgs(e))
 
         return { text: 'Demo on: the band shows made-up readings. /band demo turns it off.' }
       }
@@ -596,29 +628,34 @@ export const register: Register = on => {
     }
 
     const panes = await $.ui.panes()
-    if (panes.some(pane => pane.id === PANE)) {
+    const isShown = position === 'bottom' ? !isHidden : panes.some(pane => pane.id === PANE)
+    if (isShown) {
+      isHidden = true
       await $.store.set('isHidden', true)
-      await $.ui.close({ id: PANE })
+      if (position === 'right') await $.ui.close({ id: PANE })
 
       return { text: 'Side band hidden. /band shows it again.' }
     }
 
+    isHidden = false
     await $.store.set('isHidden', false)
-    await $.ui.open({
-      id: PANE,
-      title: TITLE,
-      columns: dockColumns(e.presentation?.columns ?? 100),
-      rows: STRIP_ROWS,
-    })
+    if (position === 'right') await $.ui.open(paneArgs(e))
 
     return { text: 'Side band shown. /band hides it.' }
   })
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+  // One hook draws the band wherever it sits: as the docked pane, as the pane inline above the prompt, or, in the
+  // bottom position, as the row above the prompt itself. Everything else is left to the engine.
+  on('ui.render', async ($, e, next) => {
+    const isPane = e.component === 'Pane' && e.requestId === PANE
+    const isAbove = e.component === 'AbovePrompt' && position === 'bottom' && !e.props.hasSurvey && (!isHidden || isDemo)
+    if (!isPane && !isAbove) return next(e)
+
     const { Box, Text } = $.ui.resolve(e)
     // Docked, the groups are stacked in a narrow column; anywhere else (inline above the prompt,
-    // a widget) the pane is short and wide, so they stand side by side.
-    const isStrip = e.props.placement !== 'dock'
+    // a widget, the row above the prompt) the band is short and wide, so they stand side by side.
+    const placement = e.component === 'Pane' ? e.props.placement : undefined
+    const isStrip = placement !== 'dock'
     const columns = Math.max(1, e.props.bodyColumns - (isStrip ? STRIP_PADDING_X : PADDING_X) * 2)
     const rows = e.viewport?.rows ?? 24
     const now = await $.clock.now()
@@ -641,7 +678,8 @@ export const register: Register = on => {
     const context = isDemo
       ? { now, columns, rows, update, ...demo(now), season: isDressed ? demoSeason(now).id : undefined }
       : { now, columns, rows, weather, usage, stats, hardware, system, git, timerEndsAt, update, harness }
-    const budget = rowBudget(e.props.placement, e.props.scroll?.bodyRows, rows)
+    const budget =
+      e.component === 'Pane' ? rowBudget(e.props.placement, e.props.scroll?.bodyRows, rows) : bottomBudget(e.props.maxRows)
     const lines = isStrip
       ? arrangeStrip(context, budget, groups, creditLines(columns))
       : arrange(context, budget, groups, creditLines(columns))
