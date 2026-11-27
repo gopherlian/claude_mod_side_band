@@ -1,8 +1,8 @@
 # Capability: docker
 
 The Docker group, titled `Docker`, after System. Priority 5, the first to be dropped. It is drawn only where `docker`
-is available; elsewhere it has no rows and no rule. It has no compact form: in the strip the System column counts the
-containers (`docker · 3 running`, see [band](../band/spec.md) R15) and there is no Docker column.
+is available; elsewhere it has no rows and no rule. It has no column of its own in the strip: the System column draws these
+rows to the right of its bars (see [band](../band/spec.md) R15).
 
 ## Requirements
 

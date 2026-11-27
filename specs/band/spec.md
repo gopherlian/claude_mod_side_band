@@ -52,19 +52,23 @@ cutting at the bottom always leaves something whole:
 
 - Time: the frame with the big clock and the weather text, then the outlook (one row, without `UV` where it does not
   fit), the timer and the version of the mod; the frame is never cut.
-- Claude: `Context` and its bar on one row, `Session`, `Weekly`, the cost row, the model row, the
-  tools row.
-- Project: the branch and its state (`3 changed ↑2`).
-- System: two resources a row (`CPU`/`GPU`, `VRAM`/`RAM`, `Swap`/`Disk`; a resource that is not there leaves no
-  gap), the network rates on one row (`↓ 833B/s  ↑ 800B/s`), then `docker · 3 running`.
+- Claude: `Context` and its bar on one row, `Session`, `Weekly`, the cost row, the model row; to their right, in the
+  same column and under the same rule, the tools as in the stacked band: the header, a blank row, then the radial chart
+  with the list of tools beside it, to its right, both as tall as the rows left.
+- GentleAI and Project: one column. GentleAI above (its rows, `Now` on one row), Project below under its own rule
+  (`━━ Project ━━━`), the branch and its state (`3 changed ↑2`). Where GentleAI is not shown, Project has a column of
+  its own.
+- System: one resource a row (CPU, GPU, VRAM, RAM, Swap, Disk; a resource that is not there leaves no row), the
+  network rates on one row (`↓ 833B/s  ↑ 800B/s`); to their right, in the same column, the Docker group's rows
+  (`3 running`, each container's name and bars), where docker is available.
 
-**R16 (width).** A column has a least and a most width (Time 22 to 34, Claude 28 to 40, Project 12 to 24, System 28 to
-40) and columns are 3 cells apart. Where they do not all fit, the group with the highest priority number SHALL be
+**R16 (width).** A column has a least and a most width (Time 22 to 34, Claude 28 to 40 plus its tools block 34 to 56, GentleAI 24 over
+Project (alone, 12 to 24), System 15 to 21 plus its containers block 13 to 21; a block is 2 cells from the rows beside it) and columns are 3 cells apart. Where they do not all fit, the group with the highest priority number SHALL be
 dropped whole, as in R4; Time is never dropped. Width left over SHALL be shared among the columns, up to their most.
 
-- *Given* a strip 99 columns wide, *Then* all four groups are drawn.
-- *Given* a strip 80 columns wide, *Then* System is dropped and the rest is drawn.
-- *Given* a strip 40 columns wide, *Then* only Time is drawn.
+- *Given* a strip 149 columns wide, *Then* every group is drawn.
+- *Given* a strip 110 columns wide, *Then* System is dropped and the rest is drawn.
+- *Given* a strip 80 columns wide, *Then* only Time is drawn.
 
 **R17 (height).** The strip SHALL NOT be taller than the rows the pane has; a column that is taller is cut at the
 bottom. The Time column is shaped to the rows instead: the big clock three rows tall where it can be, a short one with

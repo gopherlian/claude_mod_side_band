@@ -3,10 +3,11 @@ import { expect, test } from 'claude-code/testing'
 import { creditLines } from '../sections/credit'
 import { SOFT_RULE_COLOR } from '../sections/usage'
 import type { Line } from '../sections/usage'
+import { harness } from './harness'
 import { groups } from './index'
 import { project } from './project'
 import { session } from './session'
-import { STRIP_GAP, arrangeStrip, cellsOf } from './strip'
+import { ASIDE_GAP, STRIP_GAP, arrangeStrip, cellsOf } from './strip'
 import { system } from './system'
 import { time } from './time'
 import type { GroupContext } from './types'
@@ -16,7 +17,7 @@ const endsIn = (ms: number) => new Date(NOW + ms).toISOString()
 
 const ctx = (over: Partial<GroupContext> = {}): GroupContext => ({
   now: NOW,
-  columns: 99,
+  columns: 160,
   rows: 54,
   weather: {
     status: 'ready',
@@ -41,6 +42,7 @@ const ctx = (over: Partial<GroupContext> = {}): GroupContext => ({
     toolCalls: 42,
     activeTools: 0,
     toolTimes: [NOW - 20_000],
+    toolCounts: { Bash: 30, Read: 8, Edit: 4 },
     lastTurnMs: 9_000,
     model: 'Sonnet 5.5',
     effort: 'medium',
@@ -118,10 +120,10 @@ test('where the columns do not all fit the group with the highest priority numbe
   const titles = (columns: number) =>
     texts(arrangeStrip(ctx({ columns }), 8)).join('\n').match(/━━ (Claude|Project|System)/g)?.map(t => t.slice(3))
 
-  expect(titles(99)).toEqual(['Claude', 'Project', 'System'])
-  expect(titles(80)).toEqual(['Claude', 'Project'])
-  expect(titles(60)).toEqual(['Claude'])
-  expect(titles(40)).toBeUndefined()
+  expect(titles(137)).toEqual(['Claude', 'Project', 'System'])
+  expect(titles(110)).toEqual(['Claude', 'Project'])
+  expect(titles(90)).toEqual(['Claude'])
+  expect(titles(80)).toBeUndefined()
 })
 
 test('the time is never dropped, even where nothing else fits', () => {
@@ -140,13 +142,13 @@ test('a group with nothing to show leaves no column: outside a repository there 
 })
 
 test('width left over is shared among the columns, up to the most each takes', () => {
-  const narrow = arrangeStrip(ctx({ columns: 99 }), 8)[0]!.text
-  const wide = arrangeStrip(ctx({ columns: 140 }), 8)[0]!.text
+  const narrow = arrangeStrip(ctx({ columns: 137 }), 8)[0]!.text
+  const wide = arrangeStrip(ctx({ columns: 180 }), 8)[0]!.text
   const widest = arrangeStrip(ctx({ columns: 300 }), 8)[0]!.text
 
   expect(wide.indexOf('━━ Claude')).toBeGreaterThan(narrow.indexOf('━━ Claude'))
   expect(widest.length).toBeLessThan(300)
-  expect(widest.length).toBe(34 + 40 + 24 + 40 + 3 * STRIP_GAP)
+  expect(widest.length).toBe(34 + (40 + ASIDE_GAP + 56) + 24 + (21 + ASIDE_GAP + 21) + 3 * STRIP_GAP)
 })
 
 test('the strip is never taller than its rows, and the time frame is never cut', () => {
@@ -183,8 +185,8 @@ test('every column is cut at the bottom to the rows given, keeping what comes fi
 
 test('after the columns, the credit, if all of it fits below a blank row', () => {
   const credit = creditLines(99)
-  const withCredit = arrangeStrip(ctx(), 8 + 1 + credit.length, groups, credit)
-  const without = arrangeStrip(ctx(), 8 + credit.length, groups, credit)
+  const withCredit = arrangeStrip(ctx(), 9 + 1 + credit.length, groups, credit)
+  const without = arrangeStrip(ctx(), 9 + credit.length, groups, credit)
 
   expect(texts(withCredit).slice(-credit.length)).toEqual(texts(credit))
   expect(texts(withCredit)[withCredit.length - credit.length - 1]!.trim()).toBe('')
@@ -192,7 +194,7 @@ test('after the columns, the credit, if all of it fits below a blank row', () =>
 })
 
 test('with no credit given, nothing follows the columns', () => {
-  expect(arrangeStrip(ctx(), 20)).toHaveLength(13)
+  expect(arrangeStrip(ctx(), 20)).toHaveLength(9)
 })
 
 test('there is no (*) in the strip', () => {
@@ -203,5 +205,63 @@ test('every group has a compact form with its width limits', () => {
   expect(time.strip).toMatchObject({ min: 22, max: 34 })
   expect(session.strip).toMatchObject({ min: 28, max: 40 })
   expect(project.strip).toMatchObject({ min: 12, max: 24 })
-  expect(system.strip).toMatchObject({ min: 28, max: 40 })
+  expect(system.strip).toMatchObject({ min: 15, max: 21 })
+  expect(session.strip!.aside).toMatchObject({ min: 34, max: 56 })
+  expect(system.strip!.aside).toMatchObject({ min: 13, max: 21 })
+  expect(harness.strip).toMatchObject({ min: 24, max: 24 })
+  expect(project.strip).toMatchObject({ under: 'harness' })
+})
+
+const withHarness = (): Partial<GroupContext> => ({
+  harness: {
+    step: { flow: 'ODD', name: 'close', index: 6, of: 7 },
+    running: [],
+    tasks: { done: 3, total: 5, next: 'T4 strip layout' },
+  } as GroupContext['harness'],
+})
+
+test('GentleAI and Project share one column: GentleAI above, Project below, each under its own rule', () => {
+  const lines = texts(arrangeStrip(ctx(withHarness()), 8))
+  const column = lines.map(row => row.split(' ┊ ')[2] ?? '')
+
+  expect(column[0]).toMatch(/^━━ GentleAI ━+$/)
+  expect(column[1]).toMatch(/^Step /)
+  expect(column[3]).toMatch(/^Tasks /)
+  expect(column[4]).toMatch(/^━━ Project ━+$/)
+  expect(column[5]).toBe('develop'.padEnd(24))
+  expect(column[6]).toMatch(/^ +clean$/)
+  expect(lines.join('\n').match(/━━ Project/g)).toHaveLength(1)
+  expect(lines[0]!.match(/┊/g)).toHaveLength(3)
+})
+
+test('the shared column is as wide as the Project column was, and what does not fit is cut where it ends', () => {
+  const lines = texts(arrangeStrip(ctx({ ...withHarness(), columns: 300 }), 8))
+  const column = lines.map(row => row.split(' ┊ ')[2] ?? '')
+
+  expect(column.every(row => row.length === 24)).toBe(true)
+  expect(column[1]).toBe('Step  ●●●●●●○ 6/7 close ')
+})
+
+test('without the harness Project keeps a column of its own, and where GentleAI is dropped Project stays', () => {
+  const titles = (columns: number, over: Partial<GroupContext>) =>
+    texts(arrangeStrip(ctx({ ...over, columns }), 8)).join('\n').match(/━━ (GentleAI|Project)/g)
+
+  expect(titles(160, {})).toEqual(['━━ Project'])
+  expect(titles(110, withHarness())).toEqual(['━━ Project'])
+  expect(titles(160, withHarness())).toEqual(['━━ GentleAI', '━━ Project'])
+})
+
+test('Claude and System draw their aside to the right of their rows, under one rule', () => {
+  const lines = texts(arrangeStrip(ctx({ system: { ...ctx().system, dockers: [{ name: 'web', networks: ['app'] }] } }), 8))
+  const claude = lines.map(row => row.split(' ┊ ')[1] ?? '')
+  const machine = lines.map(row => row.split(' ┊ ')[3] ?? '')
+
+  expect(claude[0]).toMatch(/^━━ Claude ━+$/)
+  expect(claude[1]).toMatch(/^Context .* 17% {2}tools 42 calls/)
+  expect(claude[2]).toMatch(/2h30m +$/)
+  expect(claude[3]).toMatch(/[\u2800-\u28ff]{10} {3}● Bash/)
+  expect(machine[0]).toMatch(/^━━ System ━+$/)
+  expect(machine[1]).toMatch(/^CPU .*% {2} +1 running$/)
+  expect(machine[2]).toMatch(/^GPU .*% {2} +web$/)
+  expect(machine[7]).toMatch(/^↓ 833B\/s/)
 })

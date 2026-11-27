@@ -13,6 +13,12 @@ starts in the same column, and a numbered name (`VRAM0`) keeps a space before it
 
 - *Given* RAM at 50% in a band 30 columns wide, *Then* its row starts with `≡ RAM   ` and ends with ` 50%`.
 
+**R1a (two columns).** In the stacked band, from 32 columns, the resources SHALL go two to a row, in the same order,
+each as in the strip (a 4-cell name, the bar, the percent, no icon; names cut at 4 cells), the columns 2 cells apart; an
+odd one stands alone on the last row. The network rows keep their own full-width rows under the rule.
+
+- *Given* CPU, GPU, VRAM and RAM in a band 40 columns wide, *Then* the rows are `CPU … GPU …` and `VRAM … RAM …`.
+
 **R2.** Each resource SHALL have its own colour, and the same colour SHALL NOT be used by two resources. The bar is
 drawn in the resource's colour; its name and number in a lighter shade of the same colour. Bars SHALL NOT change
 colour as they fill. See [appearance](../appearance/spec.md) R7.

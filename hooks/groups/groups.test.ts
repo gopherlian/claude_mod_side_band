@@ -5,6 +5,7 @@ import { formatShortTime } from '../widgets/clock'
 import { containerLines } from '../sections/docker'
 import { creditLines } from '../sections/credit'
 import { RESOURCE_COLORS, RESOURCE_ICONS } from '../sections/palette'
+import { RING_COLORS } from '../sections/stats'
 import { INNER_RULE_COLOR, rule, softRule } from '../sections/usage'
 
 /** A separator inside a group, told from an empty bar (which is also a run of `─`) by its colour. */
@@ -184,18 +185,15 @@ test('the session group draws the cost, the tools chart, the turn and the model,
   expect(lines).toContain('Cost $3.00  $3.00/h')
   expect(lines).toContain('Time 1h00m')
   expect(lines).toContain('tools 7 calls ▸ Bash')
-  // Under the header a braille chart across the whole band, three rows tall; then one thin-barred row per tool.
+  // Under the header, between two blank rows, the radial chart at the left (five rows tall in 30 cells) and the list at its right.
   const head = lines.findIndex(l => l.startsWith('tools'))
-  // A blank row before the chart and another after it.
   expect(lines[head + 1]).toBe(' ')
-  for (const row of lines.slice(head + 2, head + 5)) expect(row).toMatch(/^[\u2800-\u28ff]{30}$/)
-  expect(lines[head + 5]).toBe(' ')
-  const list = lines.slice(head + 6, -3)
-  expect(list.slice(0, 3)).toEqual([
-    expect.stringMatching(/^▸ Bash {5}▬+╸?─* 4$/),
-    expect.stringMatching(/^ {2}Read {5}▬+╸?─* 2$/),
-    expect.stringMatching(/^ {2}mem_save ▬+╸?─* 1$/),
-  ])
+  const block = lines.slice(head + 2, head + 7)
+  for (const row of block) expect(row).toMatch(/^[\u2800-\u28ff]{10} {1}/)
+  expect(block[0]).toMatch(/^[\u2800-\u28ff]{10} {1}▸ Bash {5}▬+╸?─* 4$/)
+  expect(block[1]).toMatch(/^[\u2800-\u28ff]{10} {1}● Read {5}▬+╸?─* 2$/)
+  expect(block[2]).toMatch(/^[\u2800-\u28ff]{10} {1}● mem_save ▬+╸?─* 1$/)
+  expect(lines[head + 7]).toBe(' ')
   expect(lines).toContain('turn 0:42'.padStart(30))
   expect(lines).toContain('Sonnet 5.5 ●●○○○ medium')
   expect(lines[lines.length - 2]).toBe('─'.repeat(30))
@@ -220,16 +218,16 @@ test('the cost is green and the effort pips are lit up to its level', () => {
   expect(model.cells!.some(c => c.text === '●●')).toBe(true)
 })
 
-test('the last turn is shown once it ends, and a quiet session has an empty chart', () => {
+test('the last turn is shown once it ends, and a quiet session has no chart', () => {
   const rows = session
     .lines(busy({ stats: { toolCalls: 0, activeTools: 0, lastTurnMs: 74_000 } }))
     .map(l => l.text)
 
   expect(rows).toContain('last 1:14'.padStart(30))
-  expect(rows).toContain('tools 0 calls · last 10 min')
-  // With no call in the last ten minutes there is no chart, and no blank rows for it.
+  expect(rows).toContain('tools 0 calls')
+  // With no call there is no chart, and no blank rows for it.
   expect(rows.some(row => /^[\u2800-\u28ff]+$/.test(row))).toBe(false)
-  expect(rows[rows.indexOf('tools 0 calls · last 10 min') + 1]).toBe('──────────────────────────────')
+  expect(rows[rows.indexOf('tools 0 calls') + 1]).toBe('──────────────────────────────')
   expect(rows.some(l => l.trim().startsWith('turn'))).toBe(false)
 })
 
@@ -284,6 +282,27 @@ test('the system group adds memory, disk and the network to the bars, and no con
   expect(rows.filter(isSoftRule).length).toBe(1)
   expect(texts.some(t => t.includes('docker') || t.includes('running'))).toBe(false)
   expect(texts.some(t => t.includes('Swap'))).toBe(false)
+})
+
+test('with room the resources go two to a row, as in the strip, and the network keeps its own rows', () => {
+  const rows = system.lines(
+    ctx({
+      columns: 40,
+      hardware: { cpu: { total: 20, cores: [] }, gpus: [{ name: 'g', util: 50, memUsedMb: 1, memTotalMb: 2 }], npus: [] },
+      system: { ramPercent: 50, swapPercent: 10, diskPercent: 30, downBps: 1, upBps: 1, netPeakBps: 1048576 },
+    }),
+  )
+  const texts = rows.map(l => l.text)
+
+  expect(texts[0]).toMatch(/^CPU  [▬╸─]+ +20% {2}GPU  [▬╸─]+ +50%$/)
+  expect(texts[1]).toMatch(/^VRAM [▬╸─]+ +50% {2}RAM  [▬╸─]+ +50%$/)
+  expect(texts[2]).toMatch(/^Swap [▬╸─]+ +10% {2}Disk [▬╸─]+ +30%$/)
+  expect(texts[3]).toBe('─'.repeat(40))
+  expect(texts[4]).toMatch(/^↓ Down /)
+  expect(texts.every(t => t.length <= 40)).toBe(true)
+  // An odd one out stands alone on the last row; below 32 cells the rows are one resource each.
+  expect(system.lines(ctx({ columns: 40, system: { ramPercent: 50, swapPercent: 10, diskPercent: 30 } })).map(l => l.text)).toHaveLength(2)
+  expect(system.lines(ctx({ columns: 31, system: { ramPercent: 50, swapPercent: 10 } })).map(l => l.text)[0]).toMatch(/^≡ RAM /)
 })
 
 test('the Docker group counts the containers and draws each, and is not drawn without docker', () => {
@@ -681,11 +700,15 @@ test('a step outside an ordered workflow is its flow and its name', () => {
   expect(rows[0]).toBe('Step  judgment day · judging')
 })
 
-test('in the strip the GentleAI rows are cut to the budget and never pass the width', () => {
-  const rows = harness.strip!.lines({ ...harnessCtx(), columns: 28, budget: 2 })
+test('in the strip the GentleAI rows keep their colours, the text of Now stays on one row, and the budget cuts', () => {
+  const task = 'apply task 3: lay the strip out and keep every column inside its width'
+  const state = harnessCtx({ running: [{ type: 'sdd-apply', description: task }] })
+  const full = harness.strip!.lines({ ...state, columns: 24, budget: 8 })
 
-  expect(rows).toHaveLength(2)
-  expect(rows.every(row => row.text.length <= 28)).toBe(true)
+  expect(full.map(row => row.text.slice(0, 3))).toEqual(['Ste', 'Now', 'Tas'])
+  expect(full.every(row => row.cells !== undefined)).toBe(true)
+  expect(full[1]!.text.endsWith(task)).toBe(true)
+  expect(harness.strip!.lines({ ...state, columns: 24, budget: 2 })).toHaveLength(2)
 })
 
 test('what the harness is doing is read whole: it goes over as many rows as it needs, under its own text', () => {
@@ -702,14 +725,14 @@ test('what the harness is doing is read whole: it goes over as many rows as it n
   expect(now.map(row => row.trim()).join(' ').replace(/^Now\s+▸ /, '')).toBe(`${task} +1`)
 })
 
-test('the tools chart is not drawn when no call fell in the last ten minutes, but the list of tools stays', () => {
-  const old = busy({ stats: { ...busy().stats, toolTimes: [NOW - 11 * 60_000] } })
-  const rows = session.lines(old).map(l => l.text)
+test('the radial chart is drawn from the tools used this session, and with none used there is neither chart nor list', () => {
+  const none = busy({ stats: { ...busy().stats, toolCounts: {} } })
+  const rows = session.lines(none).map(l => l.text)
   const head = rows.findIndex(l => l.startsWith('tools'))
 
   expect(rows.some(row => /^[\u2800-\u28ff]+$/.test(row))).toBe(false)
-  expect(rows[head + 1]).toMatch(/^▸ Bash /)
-  expect(session.strip!.lines({ ...old, budget: 20 }).some(line => /^[\u2800-\u28ff]+$/.test(line.text))).toBe(false)
+  expect(rows[head + 1]).toBe('─'.repeat(30))
+  expect(session.strip!.aside!.lines({ ...none, budget: 8 }).map(line => line.text)).toEqual(['tools 7 calls ▸ Bash'])
 })
 
 test('the Tasks row is an empty bar and a dim `-/-` when there is no checklist or all of it is done', () => {
@@ -722,13 +745,26 @@ test('the Tasks row is an empty bar and a dim `-/-` when there is no checklist o
   expect(harness.lines(harnessCtx()).at(-1)!.text).toMatch(/ 2\/5$/)
 })
 
-test('the tools chart and the bars of the tools list take the green of the CPU bar', () => {
+test('each slice of the radial chart has its colour, and the list beside it wears the same one: a dot (or `▸`) and the bar', () => {
   const rows = session.lines(busy())
-  const chart = rows.find(row => /^[⠀-⣿]{30}$/.test(row.text))!
-  const list = rows.find(row => row.text.startsWith('▸ Bash'))!
+  const chart = rows.filter(row => /^[\u2800-\u28ff]{10}/.test(row.text))
+  const used = new Set(chart.flatMap(row => row.cells!.flatMap(cell => (cell.color && /[\u2800-\u28ff]/.test(cell.text) ? [cell.color] : []))))
+  const list = ['▸ Bash', '● Read', '● mem_save'].map(start => chart.find(row => row.text.slice(11).startsWith(start))!)
 
-  expect(chart.cells![0]!.color).toBe(RESOURCE_COLORS.cpu)
-  expect(list.cells!.some(cell => cell.color === RESOURCE_COLORS.cpu && cell.text.includes('▬'))).toBe(true)
+  expect(chart).toHaveLength(5)
+  expect([...used].sort()).toEqual(RING_COLORS.slice(0, 3).sort())
+  list.forEach((row, i) => {
+    expect(row.cells!.some(cell => cell.color === RING_COLORS[i] && (cell.text === '● ' || cell.text === '▸ '))).toBe(true)
+    expect(row.cells!.some(cell => cell.color === RING_COLORS[i] && cell.text.includes('▬'))).toBe(true)
+  })
+})
+
+test('where the band is too narrow for the chart and the list side by side, the chart is centred above the list', () => {
+  const rows = session.lines(busy({ columns: 24 }))
+  const chart = rows.filter(row => /^[\u2800-\u28ff]{12}$/.test(row.text))
+
+  expect(chart).toHaveLength(6)
+  expect(chart.every(row => row.align === 'center')).toBe(true)
 })
 
 test('the GentleAI tasks bar takes the green of the CPU bar', () => {

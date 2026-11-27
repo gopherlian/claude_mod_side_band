@@ -6,6 +6,18 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- In the strip GentleAI and Project share one column, GentleAI above and Project below, each under its own rule, in
+  the width Project had; what does not fit is cut where the column ends.
+- The tools are drawn as a radial chart instead of the braille bar chart: one ring cut in slices,
+  each tool a slice as wide as its share of the calls, the busiest first, in its own colour; the list wears the same colours. The list stands beside the chart in both bands, the chart smaller in the right band, where it is narrow. The header no longer says `last 10 min`. In the bottom band, with room and more tools than rows, the list
+  goes in two columns.
+- In the right band, from 32 columns, System draws its resources two to a row, as the strip does; the network keeps
+  its rows.
+- In the strip Claude draws its tools to the right of its bars as the stacked band does (header, chart, list), and
+  System draws its bars in one column with the containers to their right, a third narrower than before, and the
+  width it gave up goes to the tools.
+
 ## [1.9.0] - 2026-11-27
 
 ### Added

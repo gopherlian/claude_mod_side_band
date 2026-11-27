@@ -61,6 +61,13 @@ export type Strip = {
    * cutting at the bottom always leaves something whole.
    */
   lines: (ctx: GroupContext) => Line[]
+  /**
+   * A second block drawn to the right of `lines`, inside the same column, under the same title: its own least and
+   * most width, its rows cut at `ctx.budget`. A block with no rows is not drawn.
+   */
+  aside?: { min: number; max: number; lines: (ctx: GroupContext) => Line[] }
+  /** The id of a group whose column this one is drawn in, under it and under its own rule, where that group is shown. */
+  under?: string
 }
 
 /**

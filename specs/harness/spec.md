@@ -35,7 +35,10 @@ is its id (`T3`); a row is done when its `Commit` cell holds a commit hash or it
 the first open one is named by its id, its `Specs` and its `Route` (`T3 S3 inline`). With no document, no checkbox, or every box done
 (no work in hand), the row is still drawn: an empty bar and `-/-`, dim.
 
-**R6 (strip).** In the strip the same rows, cut at the bottom to the column's rows, in the width of a column (28 to 40).
+**R6 (strip).** In the strip the same rows, cut at the bottom to the column's rows, in a column 24 cells wide that it
+shares with Project, which is drawn below it under its own rule (see [band](../band/spec.md) R15). Nothing is wrapped:
+the text of `Now` stays on one row and a row that is wider than the column is cut where the column ends, with its
+colours.
 
 - *Given* a session that ran `sdd-spec` and has an `Explore` agent running, *Then* the rows are `Step  ●●●○○○○○ 3/8 spec`
   and `Now   ▸ <the Explore agent's description>`.

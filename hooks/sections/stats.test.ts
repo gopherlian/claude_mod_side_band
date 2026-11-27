@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { effortCells, hasRecentCalls, modelName, shortToolName, thinBar, toolBraille, toolRanking, toolSpark } from './stats'
+import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, thinBar, toolRadial, toolRanking } from './stats'
 import type { Cell } from './usage'
 
 const MIN = 60_000
@@ -39,30 +39,6 @@ test('an effort that is not a known level is only its word', () => {
   expect(effortCells('turbo')).toEqual([{ text: 'turbo', dimColor: true }])
 })
 
-test('the tool chart has one cell a minute, the oldest on the left, a dot for a quiet minute', () => {
-  expect(toolSpark([], NOW, 10)).toBe('··········')
-
-  const spark = toolSpark([NOW - 30_000, NOW - 20_000, NOW - 10_000, NOW - 5 * MIN - 30_000], NOW, 10)
-  expect(spark).toHaveLength(10)
-  expect(spark[9]).toBe('█')
-  expect(spark[4]).not.toBe('·')
-  expect(spark.replace(/[^·]/g, '')).toHaveLength(8)
-})
-
-test('the chart is scaled to its busiest minute and the calls older than the chart are not counted', () => {
-  const calls = [...Array(8).fill(NOW - 30_000), NOW - 3 * MIN - 1000, NOW - 11 * MIN]
-
-  const spark = toolSpark(calls, NOW, 10)
-  expect(spark[9]).toBe('█')
-  expect(spark[6]).toBe('▂')
-  expect(spark.replace(/[^·]/g, '')).toHaveLength(8)
-})
-
-test('the chart is as wide as asked and shows the whole ten minutes in fewer cells', () => {
-  expect(toolSpark([NOW - 1000], NOW, 5)).toHaveLength(5)
-  expect(toolSpark([NOW - 1000], NOW, 0)).toBe('')
-})
-
 test('an MCP tool is shown by its own name, without its server', () => {
   expect(shortToolName('mcp__engram__mem_save')).toBe('mem_save')
   expect(shortToolName('Bash')).toBe('Bash')
@@ -78,20 +54,6 @@ test('the tools are ranked by use, ties by name, and the same short name adds up
   expect(toolRanking({})).toEqual([])
 })
 
-test('the braille chart is as wide as asked, top row first, with a baseline of dots where nothing ran', () => {
-  const quiet = toolBraille([], NOW, 6, 3)
-  expect(quiet).toEqual(['⠀⠀⠀⠀⠀⠀', '⠀⠀⠀⠀⠀⠀', '⣀⣀⣀⣀⣀⣀'])
-
-  // One call in the last slice is the busiest: it fills the right column of the last cell, four dots a row.
-  const one = toolBraille([NOW - 1000], NOW, 6, 3)
-  expect(one.map(row => row.length)).toEqual([6, 6, 6])
-  expect(one[0]!.at(-1)).toBe('⢸')
-  // On the bottom row the quiet slice beside it leaves its baseline dot.
-  expect(one[2]!.at(-1)).toBe('⣸')
-  expect(one[2]![0]).toBe('⣀')
-  expect(toolBraille([NOW - 1000], NOW, 0, 3)).toEqual([])
-})
-
 test('a bar is `▬` where full, the thin line where not, and steps by halves of a cell', () => {
   expect(thinBar(0, 4)).toEqual({ fill: '', track: '────' })
   expect(thinBar(0.5, 4)).toEqual({ fill: '▬▬', track: '──' })
@@ -99,9 +61,56 @@ test('a bar is `▬` where full, the thin line where not, and steps by halves of
   expect(thinBar(1, 4)).toEqual({ fill: '▬▬▬▬', track: '' })
 })
 
-test('there are recent calls only when one fell in the last ten minutes', () => {
-  expect(hasRecentCalls([], NOW)).toBe(false)
-  expect(hasRecentCalls([NOW - 11 * MIN], NOW)).toBe(false)
-  expect(hasRecentCalls([NOW - 11 * MIN, NOW - 1000], NOW)).toBe(true)
-  expect(hasRecentCalls([NOW + 5000], NOW)).toBe(false)
+const colours = (rows: { color?: string }[][]) => new Set(rows.flat().flatMap(cell => (cell.color ? [cell.color] : [])))
+const cellsOf = (rows: { color?: string }[][], color: string) =>
+  rows.flatMap((row, r) => row.flatMap((cell, col) => (cell.color === color ? [{ r, col }] : [])))
+
+test('the radial chart is as tall as asked and twice as wide, in braille, and is empty with nothing to show', () => {
+  const rows = toolRadial([30, 8, 4], 6)
+
+  expect(rows).toHaveLength(6)
+  for (const row of rows) {
+    expect(row).toHaveLength(12)
+    expect(row.map(cell => cell.text).join('')).toMatch(/^[\u2800-\u28ff]{12}$/)
+  }
+  expect(toolRadial([], 6)).toEqual([])
+  expect(toolRadial([0], 6)).toEqual([])
+  expect(toolRadial([5], 1)).toEqual([])
+})
+
+test('the chart is one ring with a hole: the centre is blank', () => {
+  const rows = toolRadial([30, 8, 4], 6)
+
+  expect(rows[2]![5]!.text).toBe('\u2800')
+  expect(rows[3]![6]!.text).toBe('\u2800')
+  expect(rows[0]!.some(cell => cell.text !== '\u2800')).toBe(true)
+})
+
+test('each tool has a slice in its own colour, the busiest first from the top, clockwise', () => {
+  const rows = toolRadial([30, 8, 4], 6)
+
+  expect([...colours(rows)].sort()).toEqual(RING_COLORS.slice(0, 3).sort())
+  // The busiest is 30 of 42 calls: it starts at the top and goes past the bottom, so the left side is the others'.
+  const first = cellsOf(rows, RING_COLORS[0]!)
+  expect(first.some(({ r, col }) => r === 0 && col >= 6)).toBe(true)
+  expect(first.filter(({ col }) => col >= 6).length).toBeGreaterThan(first.filter(({ col }) => col < 6).length)
+  expect(cellsOf(rows, RING_COLORS[2]!).every(({ col }) => col < 6)).toBe(true)
+})
+
+test('the slices are proportional to the calls, not to their square root', () => {
+  const rows = toolRadial([3, 1], 6)
+  const big = cellsOf(rows, RING_COLORS[0]!).length
+  const small = cellsOf(rows, RING_COLORS[1]!).length
+
+  expect(big).toBeGreaterThan(small * 2)
+})
+
+test('a tool with few calls still has a slice, and the tools past the colours share a grey one', () => {
+  expect(colours(toolRadial([1000, 1], 6)).has(RING_COLORS[1]!)).toBe(true)
+  expect(slicesFor(6)).toBe(RING_COLORS.length)
+  expect(slicesFor(1)).toBe(0)
+
+  const many = toolRadial([9, 8, 7, 6, 5, 4, 3, 2], 6)
+  expect(colours(many).has(OTHER_COLOR)).toBe(true)
+  expect(colours(many).size).toBe(RING_COLORS.length + 1)
 })

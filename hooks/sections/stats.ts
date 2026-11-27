@@ -1,4 +1,4 @@
-// Small graphics for the Claude group: the model's name, the effort as pips, the tool calls as a chart.
+// Small graphics for the Claude group: the model's name, the effort as pips, the tool calls as a radial chart.
 import type { Cell } from './usage'
 
 const MODEL_ID = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{6,8})?$/
@@ -28,32 +28,8 @@ export const effortCells = (effort: string): Cell[] => {
   ]
 }
 
-/** How far back the tool chart looks. */
+/** How far back the record of tool call times looks. */
 export const SPARK_SPAN_MS = 10 * 60_000
-
-const LEVELS = '▂▃▄▅▆▇█'
-
-/**
- * The tool calls of the last ten minutes as `width` cells, the oldest on the
- * left: `·` where nothing ran, a taller bar the busier the slice was, scaled to
- * the busiest one.
- */
-export const toolSpark = (times: number[], now: number, width: number): string => {
-  if (width < 1) return ''
-  const slice = SPARK_SPAN_MS / width
-  const counts = Array<number>(width).fill(0)
-  for (const at of times) {
-    const age = now - at
-    if (age < 0 || age >= SPARK_SPAN_MS) continue
-    const slot = width - 1 - Math.floor(age / slice)
-    counts[slot] = (counts[slot] ?? 0) + 1
-  }
-  const busiest = Math.max(...counts)
-
-  return counts
-    .map(count => (count === 0 ? '·' : LEVELS.charAt(Math.min(LEVELS.length - 1, Math.ceil((count / busiest) * LEVELS.length) - 1))))
-    .join('')
-}
 
 /** `mcp__server__mem_save` is `mem_save`: the tool's own name without the server in front of it. */
 export const shortToolName = (tool: string): string => (tool.startsWith('mcp__') ? (tool.split('__').pop() ?? tool) : tool)
@@ -70,47 +46,6 @@ export const toolRanking = (counts: Record<string, number>): { name: string; cou
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
-/** The dots of a braille cell by column, bottom dot first. */
-const DOTS = [
-  [0x40, 0x04, 0x02, 0x01],
-  [0x80, 0x20, 0x10, 0x08],
-]
-
-/**
- * The tool calls of the last ten minutes as a braille chart `rows` rows tall and `width` cells wide, top row first,
- * the oldest on the left. A cell holds two slices side by side and four dots of height, so the chart is fine-grained:
- * a slice is as tall as its calls next to the busiest slice, filled from the bottom; a quiet one is a baseline dot.
- */
-export const toolBraille = (times: number[], now: number, width: number, rows: number): string[] => {
-  if (width < 1 || rows < 1) return []
-  const slices = width * 2
-  const slice = SPARK_SPAN_MS / slices
-  const counts = Array<number>(slices).fill(0)
-  for (const at of times) {
-    const age = now - at
-    if (age < 0 || age >= SPARK_SPAN_MS) continue
-    const slot = slices - 1 - Math.floor(age / slice)
-    counts[slot] = (counts[slot] ?? 0) + 1
-  }
-  const busiest = Math.max(...counts)
-  const heights = counts.map(count => (count === 0 ? 0 : Math.max(1, Math.round((count / busiest) * rows * 4))))
-
-  return Array.from({ length: rows }, (_, row) => {
-    const below = (rows - 1 - row) * 4
-
-    return Array.from({ length: width }, (_, cell) => {
-      let mask = 0
-      for (const side of [0, 1]) {
-        const height = heights[cell * 2 + side] ?? 0
-        const lit = height === 0 ? (row === rows - 1 ? 1 : 0) : Math.min(4, Math.max(0, height - below))
-        for (let dot = 0; dot < lit; dot += 1) mask |= DOTS[side]?.[dot] ?? 0
-      }
-
-      return String.fromCharCode(0x2800 + mask)
-    }).join('')
-  })
-}
-
 /**
  * The bar every gauge of the band is drawn with, `width` cells long: `▬` where it is full, `╸` for a half cell and the
  * thin `─` for the rest.
@@ -123,6 +58,66 @@ export const thinBar = (fraction: number, width: number): { fill: string; track:
   return { fill: '▬'.repeat(full) + (half ? '╸' : ''), track: '─'.repeat(Math.max(0, width - full - (half ? 1 : 0))) }
 }
 
-/** Whether any tool call falls in the last ten minutes: with none, the chart has nothing to show. */
-export const hasRecentCalls = (times: number[], now: number): boolean =>
-  times.some(at => now - at >= 0 && now - at < SPARK_SPAN_MS)
+/** The colour of each slice of the radial chart, the busiest tool's first; the list of tools wears the same ones. */
+export const RING_COLORS = ['#4dd0e1', '#68d391', '#b794f4', '#ecc94b', '#63b3ed', '#f687b3']
+
+/** The colour of the tools that have no slice of their own, in the chart and in the list. */
+export const OTHER_COLOR = '#718096'
+
+/** A slice is never narrower than this share of the turn, so a tool with few calls still shows. */
+const MIN_SLICE = 0.05
+
+/** The dots of a braille cell: `[column][row]`, as the bits of its character. */
+const DOT_BITS = [
+  [0x01, 0x02, 0x04, 0x40],
+  [0x08, 0x10, 0x20, 0x80],
+]
+
+/** How many tools get a slice of their own in a radial chart `rows` rows tall: one for each colour. */
+export const slicesFor = (rows: number): number => (rows >= 2 ? RING_COLORS.length : 0)
+
+/**
+ * The tools as one ring cut in slices, in a braille canvas `rows` rows tall and `2 * rows` cells wide (a cell is twice
+ * as tall as it is wide and holds 2 x 4 dots, so the dots are square and the chart is round). From the top, clockwise,
+ * each tool has a slice as wide as its share of all the calls, the busiest first; the tools past the colours share a
+ * last grey slice. `counts` are the calls of each tool, the most used first. A cell shows the colour of the slice that
+ * has most dots in it.
+ */
+export const toolRadial = (counts: number[], rows: number): Cell[][] => {
+  const total = counts.reduce((sum, count) => sum + count, 0)
+  const named = Math.min(counts.length, slicesFor(rows))
+  if (named === 0 || total <= 0) return []
+
+  const shares = counts.slice(0, named).map(count => Math.max(MIN_SLICE, count / total))
+  const others = counts.slice(named).reduce((sum, count) => sum + count, 0)
+  if (others > 0) shares.push(Math.max(MIN_SLICE, others / total))
+  const sum = shares.reduce((acc, share) => acc + share, 0)
+  const ends = shares.map((_, i) => shares.slice(0, i + 1).reduce((acc, share) => acc + share, 0) / sum)
+
+  const centre = rows * 2 - 0.5
+  const thickness = Math.max(2, Math.round(centre * 0.36))
+
+  return Array.from({ length: rows }, (_, row) => {
+    const cells: Cell[] = []
+    for (let col = 0; col < rows * 2; col += 1) {
+      let mask = 0
+      const dots = Array<number>(shares.length).fill(0)
+      for (let dx = 0; dx < 2; dx += 1) {
+        for (let dy = 0; dy < 4; dy += 1) {
+          const x = col * 2 + dx - centre
+          const y = row * 4 + dy - centre
+          const distance = Math.hypot(x, y)
+          if (distance > centre || distance < centre - thickness) continue
+          const turn = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1
+          const slice = Math.min(shares.length - 1, ends.findIndex(end => turn < end))
+          mask |= DOT_BITS[dx]?.[dy] ?? 0
+          dots[slice] = (dots[slice] ?? 0) + 1
+        }
+      }
+      const best = dots.indexOf(Math.max(...dots))
+      cells.push(mask === 0 ? { text: '\u2800' } : { text: String.fromCharCode(0x2800 + mask), color: RING_COLORS[best] ?? OTHER_COLOR })
+    }
+
+    return cells
+  })
+}

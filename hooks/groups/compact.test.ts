@@ -58,10 +58,10 @@ const ctx = (over: Partial<GroupContext> = {}): GroupContext => ({
 
 const texts = (lines: { text: string }[]) => lines.map(line => line.text)
 
-test('the compact Claude column: context on one row, the windows, the cost, the model, the tools', () => {
+test('the compact Claude column: context on one row, the windows, the cost, the model', () => {
   const rows = texts(session.strip!.lines(ctx({ budget: 7 })))
 
-  expect(rows).toHaveLength(7)
+  expect(rows).toHaveLength(6)
   expect(rows[0]).toMatch(/^Context [▬─]+ +17%$/)
   expect(rows[1]).toMatch(/^Session .* 18% +2h30m$/)
   expect(rows[2]).toMatch(/^Weekly .* 17% +1d4h$/)
@@ -69,28 +69,48 @@ test('the compact Claude column: context on one row, the windows, the cost, the 
   expect(rows[3]).toMatch(/^Cost \$1\.18/)
   expect(rows[4]).toBe('Time 17m')
   expect(rows[5]).toBe('Sonnet 5.5 ●●○○○ medium')
-  expect(rows[6]).toMatch(/^tools [·▂▃▄▅▆▇█]{10} 42$/)
+  expect(rows.some(row => row.startsWith('tools'))).toBe(false)
   expect(rows.every(row => row.length <= 30)).toBe(true)
 })
 
-test('with six rows to spare the tools are a header and a braille chart three rows tall, between blank rows', () => {
-  const rows = texts(session.strip!.lines(ctx({ budget: 12 })))
+test('the tools stand in a block to the right of the Claude column: header, a blank row, then the radial chart with the list beside it', () => {
+  const rows = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 8 })))
 
-  expect(rows).toHaveLength(12)
-  expect(rows[6]).toBe('tools 42 calls · last 10 min')
-  expect(rows[7]).toBe(' ')
-  for (const row of rows.slice(8, 11)) expect(row).toMatch(/^[\u2800-\u28ff]{30}$/)
-  expect(rows[11]).toBe(' ')
-  expect(texts(session.strip!.lines(ctx({ budget: 11 })))[6]).toMatch(/^tools [·▂▃▄▅▆▇█]{10} 42$/)
+  expect(rows).toHaveLength(8)
+  expect(rows[0]).toBe('tools 42 calls')
+  expect(rows[1]!.trim()).toBe('')
+  expect(rows[2]).toMatch(/^[\u2800-\u28ff]{12} {3}● Bash +▬+╸?─* +30$/)
+  expect(rows[3]).toMatch(/^[\u2800-\u28ff]{12} {3}● Read /)
+  expect(rows[4]).toMatch(/^[\u2800-\u28ff]{12} {3}● Edit /)
+  expect(rows[5]).toMatch(/^[\u2800-\u28ff]{12}\s*$/)
+  expect(rows.every(row => row.length <= 34)).toBe(true)
 })
 
-test('after the chart the tools list gets the rows left, and counts the tools it has no row for', () => {
-  const rows = texts(session.strip!.lines(ctx({ budget: 14 })))
+test('the radial chart shrinks with the rows, and with fewer than three it gives way to the list under the header', () => {
+  const five = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 5 })))
+  const four = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 4 })))
 
-  expect(rows).toHaveLength(14)
-  expect(rows[12]).toMatch(/^ {2}Bash +▬+╸?─* +30$/)
-  expect(rows[13]).toBe('  +2 more')
-  expect(texts(session.strip!.lines(ctx({ budget: 15 })))[14]).toMatch(/^ {2}Edit /)
+  expect(five).toHaveLength(5)
+  expect(five[1]!.trim()).toBe('')
+  expect(five[2]).toMatch(/^[\u2800-\u28ff]{6} {3}● Bash /)
+  expect(four).toEqual(['tools 42 calls', expect.stringMatching(/^ {2}Bash /), expect.stringMatching(/^ {2}Read /), expect.stringMatching(/^ {2}Edit /)])
+  expect(texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 1 })))).toEqual(['tools 42 calls'])
+  expect(texts(session.strip!.aside!.lines(ctx({ columns: 20, budget: 8 }))).some(row => /[\u2800-\u28ff]/.test(row))).toBe(false)
+})
+
+test('with many tools and room the list goes in two columns, and the bars get shorter', () => {
+  const toolCounts = { Bash: 30, Read: 20, Edit: 12, Grep: 9, Write: 7, Glob: 5, mcp__a__mem_save: 4, Task: 2, WebFetch: 1 }
+  const stats = { ...ctx().stats, toolCounts }
+  const wide = texts(session.strip!.aside!.lines(ctx({ columns: 56, budget: 8, stats })))
+  const narrow = texts(session.strip!.aside!.lines(ctx({ columns: 40, budget: 8, stats })))
+
+  expect(wide).toHaveLength(8)
+  expect(wide[2]).toMatch(/^[\u2800-\u28ff]{12} {3}● Bash +▬+╸?─* +30 {2}[ ●] +\S+ +▬/)
+  expect(wide.join('\n')).toMatch(/WebFetch/)
+  expect(wide.join('\n')).not.toMatch(/more/)
+  expect(wide.every(row => row.length <= 56)).toBe(true)
+  // Too narrow for two columns: one column, with the tools left out counted.
+  expect(narrow.join('\n')).toMatch(/\+4 more/)
 })
 
 test('the compact Claude column is cut to its rows at the bottom', () => {
@@ -108,27 +128,32 @@ test('the compact context row keeps the warning colour on its label and number',
   expect(row!.cells!.at(-1)!.color).toBe('red')
 })
 
-test('without usage the compact Claude column says so', () => {
+test('without usage the compact Claude column says so, and has no tools block', () => {
   expect(texts(session.strip!.lines(ctx({ usage: undefined })))).toEqual(['Usage unavailable'])
+  expect(session.strip!.aside!.lines(ctx({ usage: undefined }))).toEqual([])
 })
 
-test('the compact System column puts two resources on a row, then the network, then docker', () => {
-  const rows = texts(system.strip!.lines(ctx({ columns: 29 })))
+test('the compact System column is one column of bars, then the network', () => {
+  const rows = texts(system.strip!.lines(ctx({ columns: 28 })))
 
-  expect(rows).toHaveLength(5)
-  expect(rows[0]).toMatch(/^CPU  [▬╸─]{5} +2% GPU  [▬╸─]{5} +0%$/)
-  expect(rows[1]).toMatch(/^VRAM [▬╸─]{5} +8% RAM  [▬╸─]{5} +17%$/)
-  expect(rows[2]).toMatch(/^Swap [▬╸─]{5} +0% Disk [▬╸─]{5} +6%$/)
-  expect(rows[3]).toBe('↓ 833B/s  ↑ 800B/s')
-  expect(rows[4]).toBe('docker · none running')
+  expect(rows).toHaveLength(7)
+  expect(rows[0]).toMatch(/^CPU  [▬╸─]+ +2%$/)
+  expect(rows[1]).toMatch(/^GPU  [▬╸─]+ +0%$/)
+  expect(rows[2]).toMatch(/^VRAM [▬╸─]+ +8%$/)
+  expect(rows[3]).toMatch(/^RAM  [▬╸─]+ +17%$/)
+  expect(rows[4]).toMatch(/^Swap [▬╸─]+ +0%$/)
+  expect(rows[5]).toMatch(/^Disk [▬╸─]+ +6%$/)
+  expect(rows[6]).toBe('↓ 833B/s  ↑ 800B/s')
+  expect(rows.some(row => row.startsWith('docker'))).toBe(false)
 })
 
-test('the compact System column pairs what there is: no GPU, no VRAM, and an odd one gets a row of its own', () => {
-  const rows = texts(system.strip!.lines(ctx({ columns: 29, hardware: { cpu: { total: 2, cores: [] }, gpus: [], npus: [] }, system: { ramPercent: 17 } })))
+test('the compact System column draws what there is, one resource a row', () => {
+  const rows = texts(system.strip!.lines(ctx({ columns: 28, hardware: { cpu: { total: 2, cores: [] }, gpus: [], npus: [] }, system: { ramPercent: 17, diskPercent: 6 } })))
 
-  expect(rows[0]).toMatch(/^CPU  .* 2% RAM .* 17%$/)
-  expect(rows).toHaveLength(1)
-  expect(texts(system.strip!.lines(ctx({ columns: 29, hardware: { cpu: { total: 2, cores: [] }, gpus: [], npus: [] }, system: { ramPercent: 17, diskPercent: 6 } })))[1]).toMatch(/^Disk /)
+  expect(rows).toHaveLength(3)
+  expect(rows[0]).toMatch(/^CPU /)
+  expect(rows[1]).toMatch(/^RAM /)
+  expect(rows[2]).toMatch(/^Disk /)
   expect(system.strip!.lines(ctx({ hardware: undefined, system: {} }))).toEqual([])
 })
 
@@ -141,10 +166,17 @@ test('the compact System column never passes its width', () => {
   }
 })
 
-test('the compact System column counts containers instead of drawing them', () => {
-  const dockers = [{ name: 'a', networks: [] }, { name: 'b', networks: [] }]
+test('the containers stand in a block to the right of the System column, as in the stacked band', () => {
+  const dockers = [{ name: 'a', networks: ['app'] }, { name: 'b', networks: ['app'] }]
+  const rows = texts(system.strip!.aside!.lines(ctx({ columns: 28, system: { dockers } })))
 
-  expect(texts(system.strip!.lines(ctx({ system: { dockers } }))).pop()).toBe('docker · 2 running')
+  expect(rows[0]).toMatch(/^ +2 running$/)
+  expect(rows[1]).toMatch(/^ +a$/)
+  expect(rows[2]).toMatch(/^[▬╸─]+$/)
+  expect(rows.every(row => row.length <= 28)).toBe(true)
+  expect(texts(system.strip!.aside!.lines(ctx({ columns: 28, budget: 3, system: { dockers } })))).toHaveLength(3)
+  expect(texts(system.strip!.aside!.lines(ctx({ columns: 28 })))[0]).toMatch(/^ +none running$/)
+  expect(system.strip!.aside!.lines(ctx({ system: { ramPercent: 1 } }))).toEqual([])
 })
 
 test('the compact Project column is the branch and its state, hidden outside a repository', () => {

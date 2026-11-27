@@ -54,22 +54,34 @@ pace.
 
 - `Cost $4.82  $3.04/h`: what the session has cost, in green, and, after three minutes, the cost per hour, dim; under
   it `Time 1h35m`, how long the session has run;
-- `tools <n> calls ▸ <running>` (`· last 10 min` when none runs), and under it a braille chart three rows tall across
-  the whole width, with a blank row before it and another after it: the tool calls of the last ten minutes, two slices to a cell, the oldest on the left, each slice as
-  tall as its calls next to the busiest slice (four dots a row, filled from the bottom), a baseline of dots `⣀` for a
-  quiet slice; with no call in those ten minutes the chart is not drawn, nor its blank rows;
-- under it a list like a process monitor, one row per tool used this session, the most used first (ties by name):
-  `▸ Bash      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬╸─── 14`, the tool's name (an MCP tool by its own name, `mem_save`, without its server), a
+- `tools <n> calls ▸ <running>` (just `tools <n> calls` when none runs), and under it, between a blank row before and
+  another after, a radial chart at the left with the list (below) at its right, 1 cell away: the tools used this
+  session as one ring, cut in slices, drawn with braille dots, `2 x rows` cells wide and up to 6 rows tall (as tall as
+  the width leaves a list of 18 cells: 5 rows in 30 cells; the dots are square, so the chart is round) with an empty
+  centre. Where the band is under 25 cells the chart goes centred above the list instead, 6 rows tall. From the
+  top, clockwise, each tool has a slice as wide as its share of all the calls (not scaled: a tool with a quarter of the
+  calls has a quarter of the turn), the busiest first, up to six tools. A slice is never narrower than a twentieth of
+  the turn, so a tool with few calls still shows; the tools past the sixth share a last grey slice (`#718096`). Each
+  slice has its own colour (cyan `#4dd0e1`, green `#68d391`, violet `#b794f4`, yellow `#ecc94b`, blue `#63b3ed`, pink
+  `#f687b3`, in that order); a cell takes the colour of the slice that has most dots in it. With no tool used there is
+  no chart, nor its blank rows;
+- beside the chart a list like a process monitor, one row per tool used this session, the most used first (ties by name):
+  `● Bash      ▬▬▬▬▬▬▬▬▬▬▬▬▬▬╸─── 14`, the tool's name (an MCP tool by its own name, `mem_save`, without its server), a
   bar (`▬` filled, `╸` a half step, `─` the rest in faint grey) as long as its calls next to the busiest tool's,
-  and the count; the running tool has a `▸` and its name lit, the others are dim; at most six rows, the last of them
-  `+N more` where tools are left out;
+  and the count. A tool that has a slice wears its colour: the `●` and the fill of its bar; the running tool has a `▸`
+  in its place and its name lit, the others are dim; a tool without a slice has no dot and a grey bar. At most six
+  rows, the last of them `+N more` where tools are left out;
 - the current turn's time or the last one's, dim and at the right edge of the band (`turn 0:42`, `last 1:14`);
 - under a faint rule, the model by its short name (`claude-sonnet-5-5` is `Sonnet 5.5`) and the effort as five pips
   filled up to its level, then its word (`Opus 5.5 ●●●○○ high`): low 1, medium 2, high 3, xhigh 4, max 5.
 
-**R8b (strip).** In the strip the tools are drawn with their chart only where the column's rows hold the header, the
-chart and its two blank rows whole; otherwise the one row `tools <chart> <count>` (ten cells, `·` for a quiet minute, `▂▃▄▅▆▇█` by how
-busy). The list takes the rows left after that, whole. A band too narrow for a bar of four cells draws no list.
+**R8b (strip).** In the strip the tools are the aside of the column (see [band](../band/spec.md) R15): the header over
+its whole width, a blank row, then the radial chart with the list beside it, to its right, 3 cells away, both as tall
+as the rows left (at most 6; no blank row follows the chart). The chart is `2 x rows` cells wide and gives slices as the
+stacked band does, for as few as 3 rows. With fewer than 3 rows left, or where the list would be under 16 cells wide,
+there is no chart and the list goes under the header. Where there are more tools than rows and the list is at least
+38 cells wide, the list is in two columns, 2 cells apart, filled down the first and then the second, with shorter
+bars and names cut at 9 cells; no `+N more` while all fit. A band too narrow for a bar of four cells draws no list.
 
 **R8c (separators).** In the stacked band a faint rule SHALL set apart the cost block (`Cost` and `Time`), the tools block
 (the chart and the list) and the turn row; a block that is not drawn leaves no rule.

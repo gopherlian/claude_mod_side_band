@@ -77,9 +77,9 @@ test('dump', () => {
   for (const g of groups) out[g.id] = g.lines({ ...c, noted: true })
   out.credit = creditLines(COLUMNS)
   out.overview = arrange(c, 500, groups, creditLines(COLUMNS))
-  // The strip: where the pane is not docked, 99 columns across (a half-screen terminal) and 8 rows.
-  out.strip = arrangeStrip({ ...c, columns: 99 }, 8, groups)
-  out.stripNarrow = arrangeStrip({ ...c, columns: 80 }, 8, groups)
-  out.stripShort = arrangeStrip({ ...c, columns: 99 }, 5, groups)
+  // The strip: where the pane is not docked, 170 columns across (a bottom band in a wide window) and 8 rows.
+  out.strip = arrangeStrip({ ...c, columns: 170 }, 8, groups)
+  out.stripNarrow = arrangeStrip({ ...c, columns: 120 }, 8, groups)
+  out.stripShort = arrangeStrip({ ...c, columns: 170 }, 5, groups)
   throw new Error('DUMPSTART' + JSON.stringify(out) + 'DUMPEND')
 })
