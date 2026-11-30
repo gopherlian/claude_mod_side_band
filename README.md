@@ -162,9 +162,9 @@ right, each one compact:
 <p align="center"><img src="docs/img/strip.svg" alt="The strip: the groups side by side"></p>
 
 GentleAI and Project share one column, GentleAI above, Project below, each under its own rule. Claude draws its tools
-to the right of its bars, the radial chart with the list beside it, and System draws its containers to the right
-of its bars, which stand in one column. The columns need 149 columns across to show every group (Project alone, without
-GentleAI, needs 137). Fewer than that and
+to the right of its bars, a stacked bar standing up with the list beside it, and System draws its containers to the right
+of its bars, which stand in one column. The columns need 135 columns across to show every group (Project alone, without
+GentleAI, needs 123). Fewer than that and
 whole groups are dropped, Docker first, then GentleAI, then System, then Project, then Claude; the time always stays. Width left over is shared among the columns. The strip is
 never taller than the rows the pane has, and a column that is taller is cut at the bottom, the least important row
 first. In the strip the weather outlook is one row (`UV` is left out where it does not fit) and the version of the mod
@@ -219,14 +219,12 @@ From top to bottom:
 3. **A faint rule** between the legend of the context runs and the bars, and another before the session's facts.
 4. **Cost and time:** `Cost $4.82  $3.04/h` (what it has cost, in green, and the cost per hour after three minutes),
    and under it `Time 1h35m`, how long the session has run.
-5. **Tools:** `tools 25 calls ▸ Bash` and, under it, between two blank rows, a radial chart: the tools used this session as
-   one ring of braille dots cut in slices, from the top, clockwise, each as wide as the tool's share of the calls
-   (the busiest first, in its own colour; the tools past the sixth share a grey slice, and a tool with few calls
-   still shows).
-   Then a list like `htop`: one row per tool used, the most used first, with its name, a bar and its count
-   (`● Bash ▬▬▬▬╸──── 14`); the dot and the bar wear the colour of the tool's slice, and the running tool has a `▸`
-   instead of the dot. The list stands to the right of the chart (smaller where the band is narrow); in the bottom band it goes in
-   two columns when there are more tools than rows and room for both. Then the
+5. **Tools:** `tools 25 calls ▸ Bash` and, under it, a stacked bar across the band: one run of `▬` for each tool,
+   as long as its share of the calls (the busiest first, in its own colour; the tools past the sixth share a grey run,
+   and a tool with few calls still shows). Then the list: one entry per tool used, the most used first, with its name
+   (cut at 9 letters) and the number of times used (`● Bash 14`); the dot wears the colour of the tool's run, and the
+   running tool has a `▸` instead of the dot. The list is in two columns where they fit, in one where they do not.
+   In the bottom band the bar stands up, `┃` cells from the top, with the list to its right. Then the
    current turn's time, or the last one's, at the right edge.
 6. **The model and the effort level**, under a faint rule: the model's short name and five pips filled up to the
    effort (`Opus 5.5 ●●●○○ high`).
@@ -309,7 +307,7 @@ row centred.
 | Session and Weekly bars, the Context label and percent | default, **yellow from 70%** and **red from 85%** of the window |
 | Context runs | messages blue `#2b6cb0` · system violet `#6b21a8` · MCP teal `#0f766e` · other amber `#8a6d0b` · reserve grey `#64748b` |
 | Cost · effort pips | green `#68d391` · cyan `#4dd0e1` (faint `#4a5568`) |
-| Tools (slices, dots and bars of the list) | cyan `#4dd0e1` · green `#68d391` · violet `#b794f4` · yellow `#ecc94b` · blue `#63b3ed` · pink `#f687b3`, the busiest tool first |
+| Tools (runs of the bar and dots of the list) | cyan `#4dd0e1` · green `#68d391` · violet `#b794f4` · yellow `#ecc94b` · blue `#63b3ed` · pink `#f687b3`, the busiest tool first |
 | GentleAI tasks | the green of the CPU bar |
 | CPU · GPU · VRAM · NPU | green `#2f855a` · blue `#2b6cb0` · cyan `#0e7490` · indigo `#4c51bf` |
 | RAM · Swap · Disk | purple `#6b21a8` · mustard `#8a6d0b` · teal `#0f766e` |

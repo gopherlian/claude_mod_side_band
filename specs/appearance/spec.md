@@ -47,15 +47,22 @@ colours. The rule that opens a group of containers, and the name of its network 
 
 **R7a.** The Claude group's graphics SHALL use the same muted palette and no orange: the context runs are blue
 `#2b6cb0` (messages), violet `#6b21a8` (system), teal `#0f766e` (MCP tools) and amber `#8a6d0b` (other), the reserve
-grey `#64748b`; the cost is green `#68d391`, the slices of the tools chart, and the dots and bars of the list, each tool its own colour (cyan, green, violet, yellow, blue, pink, the busiest first), the GentleAI tasks the green of the CPU bar, the effort pips cyan `#4dd0e1` lit and
+grey `#64748b`; the cost is green `#68d391`, the runs of the tools bar and the dots of the list, each tool its own colour (cyan, green, violet, yellow, blue, pink, the busiest first), the GentleAI tasks the green of the CPU bar, the effort pips cyan `#4dd0e1` lit and
 `#4a5568` faint.
 
-**R7b (bars).** Every bar (the context, plan windows, resources, network rates, containers, tools and tasks) SHALL be a fill of `▬`
+**R7b (bars).** Every bar (the context, plan windows, resources, network rates, containers, tools and tasks) SHALL be a fill of `▬` (`┃` where the bar stands up)
 that ends in a half cell `╸` where it falls halfway, over a thin track `─`, in the bar's colour: a gauge, not a hatched
 block. A bar keeps its width whatever its fill.
 
 - *Given* 43% of a 10-cell bar, *Then* it is `▬▬▬▬╸─────`.
 - *Given* 1% of a 10-cell bar, *Then* it is `──────────`: a fill is drawn from a quarter of a cell.
+
+**R7c (stacked bars).** A bar that divides a whole among its parts (the tools) SHALL be drawn as one run of `▬` per part,
+each in its own colour and as long as the part's share, with no track and no half cell: the cells are whole and add up to
+the bar's length, every part has at least one. Standing up, the cell is `┃`, one for each row, from the top.
+
+- *Given* shares of 3 to 1 in an 8-cell bar, *Then* the runs are 6 and 2 cells long.
+- *Given* shares of 1000 to 1 in a 10-cell bar, *Then* the runs are 9 and 1 cells long.
 
 **R8.** No row SHALL be wider than the band: text is wrapped, never allowed to push the right edge out. In the stacked
 band nothing a row says is lost to the width: what does not fit goes on further rows (the weather items, the outlook,

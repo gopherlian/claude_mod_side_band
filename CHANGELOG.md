@@ -6,6 +6,13 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The tools are condensed: the radial chart is now a stacked bar, one run of `▬` for each tool in its own colour and as
+  long as its share of the calls (in the bottom band it stands up, in `┃` cells). Each tool in the list has only its
+  name, cut at 9 letters, and its number of calls, and the list goes in two columns, in one where they do not fit.
+  The tools block of the bottom band is narrower (20 to 36 columns instead of 34 to 56), so more groups fit: every
+  group is drawn from 135 columns instead of 149, and the tools take two rows less.
+
 ## [1.10.0] - 2026-11-27
 
 ### Changed
