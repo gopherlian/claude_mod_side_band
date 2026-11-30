@@ -58,8 +58,14 @@ export const rowBudget = (placement: string | undefined, bodyRows: number | unde
 /** Where the band sits: the docked pane on the right, or the strip as the row above the prompt. */
 export type Position = 'right' | 'bottom'
 
-/** Rows the strip may take as the row above the prompt: what it needs, and no more than that row may take. */
-export const bottomBudget = (maxRows: number): number => Math.max(1, Math.min(STRIP_ROWS, maxRows))
+/** Whether the strip above the prompt has the thin rule on top of it: it takes a row of the room that row is given. */
+export const hasTopRule = (maxRows: number): boolean => maxRows >= 2
+
+/**
+ * Rows the strip may take as the row above the prompt: what it needs, and no more than that row may take, less the one
+ * its thin rule takes.
+ */
+export const bottomBudget = (maxRows: number): number => Math.max(1, Math.min(STRIP_ROWS, maxRows - (hasTopRule(maxRows) ? 1 : 0)))
 
 /** Packs chunks, in order, into rows of at most `columns` cells. */
 const pack = (chunks: Chunk[], columns: number): string[] => {

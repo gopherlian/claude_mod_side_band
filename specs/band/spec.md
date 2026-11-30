@@ -95,6 +95,16 @@ ask for a seat, so this is the one case where the choice cannot be honoured. In 
 prompt may take, and SHALL be drawn only while the band is shown (`/band` hides it there too) or the demonstration is
 on, and not while a survey holds that row.
 
+**R19c (rule).** In `bottom` a thin orange rule (`─`, in the orange of the separators, R1 of [appearance](../appearance/spec.md))
+SHALL be drawn on top of the strip, as wide as the row above the prompt, to set the band apart from the conversation
+above it. It takes one of the rows that row may take: the strip has one row less (up to `STRIP_ROWS`, still 8), and where
+the row has a single row there is no rule.
+
+- *Given* position `bottom` and a row of 30 rows, *Then* the first row is `─` repeated across the whole width, and under it
+  come the 8 rows of the strip.
+- *Given* position `bottom` and a row of 5 rows, *Then* the rule and 4 rows of the strip are drawn.
+- *Given* position `bottom` and a row of 1 row, *Then* only the strip is drawn, with no rule.
+
 **R19b.** The engine lets the person collapse the row above the prompt (its own `[-]`, or ctrl+x ctrl+a) and then draws
 nothing of it, and `/band` cannot expand it. In `bottom`, while the band is shown, the band SHALL raise a toast
 `Side band collapsed. Press ctrl+x ctrl+a to expand it.` once each time the row becomes collapsed, and none otherwise.

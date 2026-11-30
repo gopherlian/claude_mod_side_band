@@ -151,6 +151,7 @@ Nothing else.
 **Right or bottom.** `/band position bottom` draws the strip above the prompt whatever the window, even a fullscreen one
 wide enough to dock; `/band position right` (the default) docks it. The engine seats a pane itself, so a window that
 cannot dock one (under 110 columns, or not in fullscreen mode) shows the strip above the prompt even on `right`.
+At the bottom a thin orange line on top of the strip sets it apart from the conversation.
 At the bottom the strip has the engine's own `[-]` at its right end: it collapses the row, and `/band` does not bring
 it back. Press ctrl+x ctrl+a (the band says so in a toast), or move it to the right.
 

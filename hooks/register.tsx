@@ -5,13 +5,14 @@ import { demo } from './demo'
 import { arrange, groups } from './groups'
 import { arrangeStrip } from './groups/strip'
 import type { GroupContext, SessionStats } from './groups/types'
-import { PADDING_X, STRIP_PADDING_X, STRIP_ROWS, bottomBudget, dockColumns, rowBudget } from './layout'
+import { PADDING_X, STRIP_PADDING_X, STRIP_ROWS, bottomBudget, dockColumns, hasTopRule, rowBudget } from './layout'
 import type { Position } from './layout'
 import { LIMITS_SYNC_MS, limitsPath, mergeLimits, parseLimits } from './limits'
 import type { Limit } from './limits'
 import { cpuUsage, parseStat } from './monitor/cpu'
 import type { StatSnapshot } from './monitor/cpu'
 import { creditLines } from './sections/credit'
+import { RULE_COLOR } from './sections/usage'
 import { NVIDIA_ARGS, NVIDIA_BINARIES, parseAmd, parseNvidia } from './monitor/gpu'
 import { npuUtil } from './monitor/npu'
 import {
@@ -693,7 +694,7 @@ export const register: Register = on => {
       ? arrangeStrip(context, budget, groups, creditLines(columns))
       : arrange(context, budget, groups, creditLines(columns))
 
-    return (
+    const band = (
       <Box flexDirection="column" paddingX={isStrip ? STRIP_PADDING_X : PADDING_X}>
         {lines.map(line => {
           const text = line.cells ? (
@@ -712,6 +713,16 @@ export const register: Register = on => {
 
           return line.align === 'center' ? <Box justifyContent="center">{text}</Box> : text
         })}
+      </Box>
+    )
+
+    // In the bottom position a thin orange rule sets the band apart from the conversation above it.
+    if (!isAbove || !hasTopRule(e.props.maxRows)) return band
+
+    return (
+      <Box flexDirection="column">
+        <Text color={RULE_COLOR}>{'─'.repeat(e.props.bodyColumns)}</Text>
+        {band}
       </Box>
     )
   })

@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { RULE_COLOR } from './sections/usage'
+
 const WEATHER = JSON.stringify({
   current: { temperature_2m: 23, apparent_temperature: 21, relative_humidity_2m: 43, wind_speed_10m: 5, weather_code: 3 },
   daily: {
@@ -470,18 +472,38 @@ test('in the bottom position the strip is the row above the prompt, in any windo
 })
 
 const rowsOf = (t: Drawn) => (t.children ?? []).filter(c => typeof c !== 'string').length
+/** The rows of the strip itself, under the thin rule on top of it. */
+const stripRows = (t: Drawn) => rowsOf(((t.children ?? [])[1] as Drawn) ?? t)
 
-test('the strip above the prompt is no taller than 8 rows', async ($, on) => {
+test('the strip above the prompt is no taller than 8 rows, and a thin rule is the row above them', async ($, on) => {
   const tree = await draw($, on, 210, { maxRows: 30 }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
 
-  expect(rowsOf(tree)).toBeLessThanOrEqual(8)
-  expect(rowsOf(tree)).toBeGreaterThan(5)
+  expect(stripRows(tree)).toBeLessThanOrEqual(8)
+  expect(stripRows(tree)).toBeGreaterThan(5)
+  expect(rowsOf(tree)).toBe(2)
 })
 
-test('the strip above the prompt is no taller than the room that row is given', async ($, on) => {
+test('the strip above the prompt is no taller than the room that row is given, its rule included', async ($, on) => {
   const tree = await draw($, on, 210, { maxRows: 5 }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
 
-  expect(rowsOf(tree)).toBeLessThanOrEqual(5)
+  expect(stripRows(tree) + 1).toBeLessThanOrEqual(5)
+})
+
+test('in the bottom position a thin orange rule, as wide as the row, sets the strip apart from the conversation', async ($, on) => {
+  const tree = await draw($, on, 210, {}, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+  const rule = (tree.children ?? [])[0] as Drawn
+
+  expect(rule.type).toBe('Text')
+  expect(rule.props?.color).toBe(RULE_COLOR)
+  expect(rule.children).toEqual(['─'.repeat(210)])
+})
+
+test('with a single row there is no rule above the strip', async ($, on) => {
+  const tree = await draw($, on, 210, { maxRows: 1 }, { store: { position: 'bottom' }, mount: 'AbovePrompt' })
+
+  // The root is the strip's own padded box, with no rule row above it.
+  expect(holderOf(tree, /━━ Claude/)).toBeDefined()
+  expect(tree.props?.paddingX).toBe(1)
 })
 
 test('in the bottom position a hidden band draws nothing above the prompt, the demonstration draws it anyway', async ($, on) => {

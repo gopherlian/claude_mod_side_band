@@ -8,6 +8,7 @@ The rules every group follows. If a change breaks one of these, it changes this 
 orange `#a05800`, and the bars between the columns of the strip (`┊`) in dark orange `#744000`. The rules inside a
 group SHALL be a thin line across the band (`────`) in a very faint grey `#3a3a3a`, seen only when looked for. The
 credit sits right under the orange rule of a group's name with no title (`━━━━`), with no blank row around it.
+In the `bottom` position the thin rule (`─`) on top of the strip is the bright orange too (see [band](../band/spec.md) R19c).
 The oranges are dark, so they frame without glaring.
 
 **R2.** A text that is drawn with a colour SHALL NOT also be dimmed: on the terminal, dimming replaces the colour
