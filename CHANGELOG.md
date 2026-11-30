@@ -6,6 +6,8 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-11-30
+
 ### Added
 - In the bottom position a thin orange line (`─`) is drawn on top of the strip, as wide as the row, to set the band
   apart from the conversation above it. It takes one row of the room the row has: the strip keeps its 8 rows and
