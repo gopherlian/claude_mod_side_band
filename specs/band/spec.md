@@ -53,8 +53,8 @@ cutting at the bottom always leaves something whole:
 - Time: the frame with the big clock and the weather text, then the outlook (one row, without `UV` where it does not
   fit), the timer and the version of the mod; the frame is never cut.
 - Claude: `Context` and its bar on one row, `Session`, `Weekly`, the cost row, the model row; to their right, in the
-  same column and under the same rule, the tools as in the stacked band: the header, then the stacked bar standing up
-  with the list of tools beside it, to its right, both as tall as the rows left.
+  same column and under the same rule, the tools as in the stacked band: the header, a blank row, then the stacked bar
+  standing up with the calls of each tool at its left and the list of tool names at its right, all as tall as the rows left.
 - GentleAI and Project: one column. GentleAI above (its rows, `Now` on one row), Project below under its own rule
   (`━━ Project ━━━`), the branch and its state (`3 changed ↑2`). Where GentleAI is not shown, Project has a column of
   its own.
@@ -62,11 +62,11 @@ cutting at the bottom always leaves something whole:
   network rates on one row (`↓ 833B/s  ↑ 800B/s`); to their right, in the same column, the Docker group's rows
   (`3 running`, each container's name and bars), where docker is available.
 
-**R16 (width).** A column has a least and a most width (Time 22 to 34, Claude 28 to 40 plus its tools block 20 to 36, GentleAI 24 over
+**R16 (width).** A column has a least and a most width (Time 22 to 34, Claude 28 to 40 plus its tools block 16 to 26, GentleAI 24 over
 Project (alone, 12 to 24), System 15 to 21 plus its containers block 13 to 21; a block is 2 cells from the rows beside it) and columns are 3 cells apart. Where they do not all fit, the group with the highest priority number SHALL be
 dropped whole, as in R4; Time is never dropped. Width left over SHALL be shared among the columns, up to their most.
 
-- *Given* a strip 135 columns wide, *Then* every group is drawn.
+- *Given* a strip 131 columns wide, *Then* every group is drawn.
 - *Given* a strip 110 columns wide, *Then* System is dropped and the rest is drawn.
 - *Given* a strip 70 columns wide, *Then* only Time is drawn.
 

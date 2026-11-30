@@ -163,8 +163,8 @@ right, each one compact:
 
 GentleAI and Project share one column, GentleAI above, Project below, each under its own rule. Claude draws its tools
 to the right of its bars, a stacked bar standing up with the list beside it, and System draws its containers to the right
-of its bars, which stand in one column. The columns need 135 columns across to show every group (Project alone, without
-GentleAI, needs 123). Fewer than that and
+of its bars, which stand in one column. The columns need 131 columns across to show every group (Project alone, without
+GentleAI, needs 119). Fewer than that and
 whole groups are dropped, Docker first, then GentleAI, then System, then Project, then Claude; the time always stays. Width left over is shared among the columns. The strip is
 never taller than the rows the pane has, and a column that is taller is cut at the bottom, the least important row
 first. In the strip the weather outlook is one row (`UV` is left out where it does not fit) and the version of the mod
@@ -224,7 +224,7 @@ From top to bottom:
    and a tool with few calls still shows). Then the list: one entry per tool used, the most used first, with its name
    (cut at 5 letters; names cut alike are shortened to tell them apart, `m_con` and `m_cur` for `mem_context` and `mem_current`) and the number of times used (`● Bash 14`); the dot wears the colour of the tool's run, and the
    running tool has a `▸` instead of the dot. The list is in two columns where they fit, in one where they do not.
-   In the bottom band the bar stands up, `▌` cells from the top, under a blank row, with the list to its right. Then the
+   In the bottom band the bar stands up, `▌` cells from the top, under a blank row: the calls of each tool stand at its left, in its colour, and the list, with the names only, at its right, so it fits in two columns more often. Then the
    current turn's time, or the last one's, at the right edge.
 6. **The model and the effort level**, under a faint rule: the model's short name and five pips filled up to the
    effort (`Opus 5.5 ●●●○○ high`).

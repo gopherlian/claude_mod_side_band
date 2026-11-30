@@ -148,7 +148,7 @@ test('width left over is shared among the columns, up to the most each takes', (
 
   expect(wide.indexOf('━━ Claude')).toBeGreaterThan(narrow.indexOf('━━ Claude'))
   expect(widest.length).toBeLessThan(300)
-  expect(widest.length).toBe(34 + (40 + ASIDE_GAP + 36) + 24 + (21 + ASIDE_GAP + 21) + 3 * STRIP_GAP)
+  expect(widest.length).toBe(34 + (40 + ASIDE_GAP + 26) + 24 + (21 + ASIDE_GAP + 21) + 3 * STRIP_GAP)
 })
 
 test('the strip is never taller than its rows, and the time frame is never cut', () => {
@@ -206,7 +206,7 @@ test('every group has a compact form with its width limits', () => {
   expect(session.strip).toMatchObject({ min: 28, max: 40 })
   expect(project.strip).toMatchObject({ min: 12, max: 24 })
   expect(system.strip).toMatchObject({ min: 15, max: 21 })
-  expect(session.strip!.aside).toMatchObject({ min: 20, max: 36 })
+  expect(session.strip!.aside).toMatchObject({ min: 16, max: 26 })
   expect(system.strip!.aside).toMatchObject({ min: 13, max: 21 })
   expect(harness.strip).toMatchObject({ min: 24, max: 24 })
   expect(project.strip).toMatchObject({ under: 'harness' })
@@ -259,8 +259,8 @@ test('Claude and System draw their aside to the right of their rows, under one r
   expect(claude[0]).toMatch(/^━━ Claude ━+$/)
   expect(claude[1]).toMatch(/^Context .* 17% {2}tools 42 calls/)
   expect(claude[2]).toMatch(/2h30m +$/)
-  expect(claude[3]).toMatch(/▌ {2}● Bash 30 {2}/)
-  expect(claude[4]).toMatch(/▌ {2}● Read +8/)
+  expect(claude[3]).toMatch(/ ▌ {2}● Bash +● /)
+  expect(claude[4]).toMatch(/\d+ ▌ {2}● Read/)
   expect(machine[0]).toMatch(/^━━ System ━+$/)
   expect(machine[1]).toMatch(/^CPU .*% {2} +1 running$/)
   expect(machine[2]).toMatch(/^GPU .*% {2} +web$/)

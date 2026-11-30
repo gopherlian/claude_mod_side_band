@@ -63,7 +63,7 @@ pace.
   (cyan `#4dd0e1`, green `#68d391`, violet `#b794f4`, yellow `#ecc94b`, blue `#63b3ed`, pink `#f687b3`, in that order).
   There is no track: the bar is always full. With no tool used there is no bar;
 - under the bar a list of the tools used this session, the most used first (ties by name), each one only its name and
-  the number of times used: `● Bash 14`. The name is an MCP tool's own (`mem_save`, without its server), cut at 5
+  the number of times used: `● Bash 14` (in the strip the number stands at the left of the bar, R8b). The name is an MCP tool's own (`mem_save`, without its server), cut at 5
   cells where it is longer (`mem_s`), and the names of all the rows are padded to the same width; the count is right-aligned. A
   tool that has a run in the bar wears its colour on the `●`; the running tool has a `▸` in its place and its name lit,
   the others are dim; a tool without a run has no dot. The list is in two columns, 2 cells apart, filled down the first
@@ -74,11 +74,18 @@ pace.
   filled up to its level, then its word (`Opus 5.5 ●●●○○ high`): low 1, medium 2, high 3, xhigh 4, max 5.
 
 **R8b (strip).** In the strip the tools are the aside of the column (see [band](../band/spec.md) R15): the header over
-its whole width, a blank row, then a stacked bar standing up at the left, one `▌` cell for each row, each run in its tool's colour
-and as tall as its share of the calls (the runs as in R8, rows for cells), with the list at its right, 2 cells away; the
-bar is as tall as the rows left after the header and the blank row, at most 6. With fewer than 2 rows left, or where the
-list would be under 12 cells wide, there is no bar, nor blank row, and the list goes under the header, without dots. The list is as in R8: two columns where they fit, one
-where they do not. A band too narrow for a name of three cells draws no list.
+its whole width, a blank row, then a stacked bar standing up, one `▌` cell for each row, each run in its tool's colour
+and as tall as its share of the calls (the runs as in R8, rows for cells). At the left of the bar, 1 cell away and
+right-aligned, each run has the calls of its tool, in the run's colour, level with the middle row of the run (the grey run
+has the sum of the calls of the tools it stands for); at its right, 2 cells away, the list, which has only the dot and
+the name of each tool, without its calls. The bar is as tall as the rows left after the header and the blank row, at
+most 6. With fewer than 2 rows left, or where the list would be under 7 cells wide, there is no bar, nor blank row,
+and the list goes under the header as in R8, with the calls of each tool and without dots. The list is in two columns
+where they fit, one where they do not. A band too narrow for a name of three cells draws no list.
+
+- *Given* calls of Bash 30, Read 8 and Edit 4 in 6 rows, *Then* the bar is 4 cyan, 1 green and 1 violet cells, `30` is
+  in cyan beside the second row, `8` in green and `4` in violet beside the last two, and the list reads `● Bash  ● Edit`
+  over `● Read`.
 
 - *Given* calls of Bash 4, Read 2 and `mem_save` 1 in a band 30 cells wide, *Then* the bar is 17 cyan, 9 green and 4
   violet cells of `▬`, and under it `▸ Bash  4  ● mem_s 1` and `● Read  2`.

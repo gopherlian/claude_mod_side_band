@@ -117,11 +117,11 @@ export const slicesFor = (total: number, cells: number): number => {
 }
 
 /** A run of a stacked bar: `size` cells of one colour. */
-export type StackRun = { size: number; color: string }
+export type StackRun = { size: number; color: string; calls: number }
 
 /**
  * The tools as one stacked bar `cells` cells long, in whole cells: each tool a run as long as its share of all the
- * calls, the busiest first, the tools past the colours sharing a last grey run. `counts` are the calls of each tool,
+ * calls, the busiest first, the tools past the colours sharing a last grey run. Each run also says how many `calls` it stands for. `counts` are the calls of each tool,
  * the most used first. Every run has at least one cell, so a tool with few calls still shows; the rest of the cells
  * go by the largest remainder, so the runs always add up to `cells`.
  */
@@ -147,7 +147,7 @@ export const toolStack = (counts: number[], cells: number): StackRun[] => {
     spare -= Math.sign(spare)
   }
 
-  return sizes.map((size, i) => ({ size, color: RING_COLORS[i] && i < named ? RING_COLORS[i]! : OTHER_COLOR }))
+  return sizes.map((size, i) => ({ size, calls: calls[i]!, color: RING_COLORS[i] && i < named ? RING_COLORS[i]! : OTHER_COLOR }))
 }
 
 /** The stacked bar lying down, `cells` across: a `▬` run for each tool, in its colour. */

@@ -1,6 +1,6 @@
 // The Claude session: context, plan windows, time, cost, tools, turn, model.
 import { formatClock, formatDuration } from '../format'
-import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortNames, shortToolName, slicesFor, toolRanking, toolStackAcross, toolStackDown } from '../sections/stats'
+import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortNames, shortToolName, slicesFor, toolRanking, toolStack, toolStackAcross } from '../sections/stats'
 import { blank, compactUsageLines, softRule, usageLines } from '../sections/usage'
 import type { Cell, Line } from '../sections/usage'
 import { flushRight, wrapCells, wrapParts } from '../sections/wrap'
@@ -53,7 +53,7 @@ const BAR_ROWS = 6
 /** Cells between the stacked bar and the list in the strip. */
 const BAR_GAP = 2
 /** The list in the strip is at least this many cells wide, or the bar stays out and the list takes the whole width. */
-const LIST_MIN = 12
+const LIST_MIN = 7
 
 /**
  * The tools used, the most used first, one entry each, all of the same width: the dot of its slice (a `▸` while it
@@ -61,10 +61,10 @@ const LIST_MIN = 12
  * others dim. `named` of the tools wear the colour of their slice in the stacked bar. Nothing is returned where `width`
  * leaves no room for a name of three cells.
  */
-const toolEntries = (ctx: GroupContext, width: number, named: number): Cell[][] => {
+const toolEntries = (ctx: GroupContext, width: number, named: number, withCounts = true): Cell[][] => {
   const ranking = toolRanking(ctx.stats.toolCounts ?? {})
   const digits = String(ranking[0]?.count ?? 0).length
-  const short = shortNames(ranking.map(tool => tool.name), Math.min(NAME_WIDTH, width - 2 - 1 - digits))
+  const short = shortNames(ranking.map(tool => tool.name), Math.min(NAME_WIDTH, width - 2 - (withCounts ? 1 + digits : 0)))
   const name = Math.max(0, ...[...short.values()].map(text => text.length))
   if (ranking.length === 0 || name < 3) return []
   const running = ctx.stats.runningTool && shortToolName(ctx.stats.runningTool)
@@ -72,7 +72,7 @@ const toolEntries = (ctx: GroupContext, width: number, named: number): Cell[][] 
   return ranking.map((tool, rank) => [
     { text: tool.name === running ? '▸ ' : rank < named ? '● ' : '  ', color: rank < named ? RING_COLORS[rank] : OTHER_COLOR },
     { text: (short.get(tool.name) ?? '').padEnd(name), dimColor: tool.name !== running },
-    { text: ` ${String(tool.count).padStart(digits)}` },
+    ...(withCounts ? [{ text: ` ${String(tool.count).padStart(digits)}` }] : []),
   ])
 }
 
@@ -83,8 +83,8 @@ const widthOf = (cells: Cell[]): number => cells.reduce((sum, cell) => sum + cel
  * filled down the first and then the second, where both fit across; in one where they do not. The tools that do not fit
  * are counted in a last `+N more`.
  */
-const toolList = (ctx: GroupContext, width: number, rowsLeft: number, named: number): Line[] => {
-  const entries = toolEntries(ctx, width, named)
+const toolList = (ctx: GroupContext, width: number, rowsLeft: number, named: number, withCounts = true): Line[] => {
+  const entries = toolEntries(ctx, width, named, withCounts)
   if (entries.length === 0 || rowsLeft < 1) return []
 
   const entryWidth = widthOf(entries[0]!)
@@ -135,21 +135,30 @@ const toolsBlock = (ctx: GroupContext): Line[] => {
 
 /**
  * The tools in the strip: the header over the full width, a blank row, then the stacked bar standing up, a cell of colour for each
- * row, with the list at its right, both as tall as the rows left. Where there are not two rows or the width is too
+ * row, the calls of each tool at its left in its colour and the list of names at its right, both as tall as the rows left. Where there are not two rows or the width is too
  * narrow for both, the list goes under the header alone.
  */
 const toolsBeside = (ctx: GroupContext): Line[] => {
   const budget = ctx.budget ?? Number.POSITIVE_INFINITY
   const header = toolsHeader(ctx)
   const rowsLeft = Math.min(BAR_ROWS, budget - header.length - 1)
-  const listWidth = ctx.columns - 1 - BAR_GAP
-  const bar = rowsLeft >= 2 && listWidth >= LIST_MIN ? toolStackDown(counts(ctx), rowsLeft) : []
-  if (bar.length === 0) {
+  const runs = rowsLeft >= 2 ? toolStack(counts(ctx), rowsLeft) : []
+  // The calls of each tool stand to the left of the bar, in its colour, level with the middle of its run.
+  const digits = Math.max(1, ...runs.map(run => String(run.calls).length))
+  const listWidth = ctx.columns - digits - 1 - 1 - BAR_GAP
+  if (runs.length === 0 || listWidth < LIST_MIN) {
     return [...header, ...toolList(ctx, ctx.columns, Math.min(TOOL_ROWS, budget - header.length), 0)].slice(0, budget)
   }
 
-  const list = toolList(ctx, listWidth, rowsLeft, slicesFor(counts(ctx).length, rowsLeft))
-  const beside = bar.map((cell, r) => cellsLine([cell, ...(list[r] ? [{ text: ' '.repeat(BAR_GAP) }, ...list[r]!.cells!] : [])]))
+  const list = toolList(ctx, listWidth, rowsLeft, slicesFor(counts(ctx).length, rowsLeft), false)
+  const bar = runs.flatMap(run =>
+    Array.from({ length: run.size }, (_, i): Cell[] => [
+      i === Math.floor((run.size - 1) / 2) ? { text: String(run.calls).padStart(digits), color: run.color } : { text: ' '.repeat(digits) },
+      { text: ' ' },
+      { text: '▌', color: run.color },
+    ]),
+  )
+  const beside = bar.map((cells, r) => cellsLine([...cells, ...(list[r] ? [{ text: ' '.repeat(BAR_GAP) }, ...list[r]!.cells!] : [])]))
 
   return [...header, blank(), ...beside]
 }
@@ -213,8 +222,8 @@ export const session: Group = {
       return [...lines, ...costRow(ctx), ...modelRow(ctx)].slice(0, ctx.budget ?? Number.POSITIVE_INFINITY)
     },
     aside: {
-      min: 20,
-      max: 36,
+      min: 16,
+      max: 26,
       lines: (ctx: GroupContext): Line[] => (ctx.usage ? toolsBeside(ctx) : []),
     },
   },
