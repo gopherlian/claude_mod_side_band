@@ -222,7 +222,7 @@ From top to bottom:
 5. **Tools:** `tools 25 calls ▸ Bash` and, under it, a stacked bar across the band: one run of `▬` for each tool,
    as long as its share of the calls (the busiest first, in its own colour; the tools past the sixth share a grey run,
    and a tool with few calls still shows). Then the list: one entry per tool used, the most used first, with its name
-   (cut at 9 letters) and the number of times used (`● Bash 14`); the dot wears the colour of the tool's run, and the
+   (cut at 5 letters; names cut alike are shortened to tell them apart, `m_con` and `m_cur` for `mem_context` and `mem_current`) and the number of times used (`● Bash 14`); the dot wears the colour of the tool's run, and the
    running tool has a `▸` instead of the dot. The list is in two columns where they fit, in one where they do not.
    In the bottom band the bar stands up, `▌` cells from the top, under a blank row, with the list to its right. Then the
    current turn's time, or the last one's, at the right edge.

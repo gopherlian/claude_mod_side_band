@@ -46,6 +46,47 @@ export const toolRanking = (counts: Record<string, number>): { name: string; cou
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+const WORDS = /[_\-. ]+|(?<=[a-z0-9])(?=[A-Z])/
+
+/**
+ * The names of the tools cut to `width` cells, each one still told from the others. A name that is cut to something
+ * another name is cut to as well is shortened in a way that keeps what tells them apart: the words they all start with
+ * (`mem_` in `mem_context` and `mem_current`) shrink to their initial, and what follows is cut to the width
+ * (`m_con`, `m_cur`). Where even that leaves two names equal, the last cell is a number.
+ */
+export const shortNames = (names: string[], width: number): Map<string, string> => {
+  const out = new Map(names.map(name => [name, name.slice(0, width)]))
+  const groups = (): string[][] => {
+    const by = new Map<string, string[]>()
+    for (const [name, short] of out) by.set(short, [...(by.get(short) ?? []), name])
+
+    return [...by.values()].filter(group => group.length > 1)
+  }
+
+  const split = (name: string): string[] => name.split(WORDS).filter(word => word !== '')
+  for (const group of groups()) {
+    const words = group.map(split)
+    const limit = Math.min(...words.map(list => list.length)) - 1
+    let common = 0
+    while (common < limit && words.every(list => list[common] === words[0]![common])) common += 1
+    if (common === 0) continue
+    // The whole family (every name that starts with those words) is shortened alike, so the list reads the same way.
+    const start = words[0]!.slice(0, common)
+    for (const name of names) {
+      const list = split(name)
+      if (list.length <= common || !start.every((word, i) => list[i] === word)) continue
+      const head = start.map(word => word.charAt(0)).join('')
+      out.set(name, `${head}_${list.slice(common).join('_')}`.slice(0, width))
+    }
+  }
+
+  for (const group of groups()) {
+    group.forEach((name, i) => out.set(name, `${name.slice(0, Math.max(1, width - 1))}${i + 1}`.slice(0, width)))
+  }
+
+  return out
+}
+
 /**
  * The bar every gauge of the band is drawn with, `width` cells long: `▬` where it is full, `╸` for a half cell and the
  * thin `─` for the rest.

@@ -110,7 +110,7 @@ test('the bar shrinks with the rows, and with fewer than two rows it gives way t
   expect(texts(session.strip!.aside!.lines(ctx({ columns: 10, budget: 8 })))).not.toContain('▌')
 })
 
-test('the list has two columns, filled down the first and then the second, with names cut at nine cells', () => {
+test('the list has two columns, filled down the first and then the second, with names cut at five cells', () => {
   const toolCounts = { Bash: 30, Read: 20, Edit: 12, Grep: 9, Write: 7, Glob: 5, mcp__a__mem_save: 4, Task: 2, WebFetch_long_name: 1 }
   const stats = { ...ctx().stats, toolCounts }
   const wide = texts(session.strip!.aside!.lines(ctx({ columns: 36, budget: 8, stats })))
@@ -118,13 +118,24 @@ test('the list has two columns, filled down the first and then the second, with 
 
   expect(wide).toHaveLength(8)
   expect(wide[2]).toMatch(/^▌ {2}● Bash +30 {4}Glob +5$/)
-  expect(wide.join('\n')).toContain('WebFetch_')
-  expect(wide.join('\n')).not.toContain('WebFetch_l')
+  expect(wide.join('\n')).toContain('WebFe')
+  expect(wide.join('\n')).not.toContain('WebFet')
   expect(wide.join('\n')).not.toMatch(/more/)
   expect(wide.every(row => row.length <= 36)).toBe(true)
   // Too narrow for two columns: one column, with the tools left out counted.
   expect(narrow.join('\n')).toMatch(/\+\d+ more/)
   expect(narrow.every(row => row.length <= 16)).toBe(true)
+})
+
+test('names that are cut alike are shortened so that they can be told apart', () => {
+  const toolCounts = { Bash: 14, mcp__e__mem_get_observation: 9, mcp__e__mem_context: 6, mcp__e__mem_current_project: 4, mcp__e__mem_search: 3, ToolSearch: 1 }
+  const rows = texts(session.strip!.aside!.lines(ctx({ columns: 36, budget: 8, stats: { ...ctx().stats, toolCounts } })))
+
+  expect(rows.slice(2).join('\n')).toMatch(/m_get +9/)
+  expect(rows.slice(2).join('\n')).toMatch(/m_con +6/)
+  expect(rows.slice(2).join('\n')).toMatch(/m_cur +4/)
+  expect(rows.slice(2).join('\n')).toMatch(/m_sea +3/)
+  expect(rows.slice(2).join('\n')).toMatch(/ToolS +1/)
 })
 
 test('the compact Claude column is cut to its rows at the bottom', () => {

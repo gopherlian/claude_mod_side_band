@@ -188,8 +188,8 @@ test('the session group draws the cost, the tools bar, the turn and the model, a
   // Under the header, the stacked bar across the band, then the list in two columns: name and calls.
   const head = lines.findIndex(l => l.startsWith('tools'))
   expect(lines[head + 1]).toBe('▬'.repeat(30))
-  expect(lines[head + 2]).toBe('▸ Bash     4  ● mem_save 1')
-  expect(lines[head + 3]).toBe('● Read     2')
+  expect(lines[head + 2]).toBe('▸ Bash  4  ● mem_s 1')
+  expect(lines[head + 3]).toBe('● Read  2')
   expect(lines[head + 4]).toBe('─'.repeat(30))
   expect(lines).toContain('turn 0:42'.padStart(30))
   expect(lines).toContain('Sonnet 5.5 ●●○○○ medium')
@@ -757,14 +757,16 @@ test('each run of the stacked bar has its colour, and the list wears the same on
   expect(rows.slice(head + 2, head + 4).some(row => /[▬╸]/.test(row.text))).toBe(false)
 })
 
-test('where the band is too narrow for two columns the list is one, and a name is cut at nine cells', () => {
-  const long = busy({ columns: 20, stats: { ...busy().stats, toolCounts: { Bash: 4, mcp__x__a_very_long_name: 2 } } })
+test('where the band is too narrow for two columns the list is one, and a name is cut at five cells', () => {
+  const long = busy({ columns: 19, stats: { ...busy().stats, toolCounts: { Bash: 4, mcp__x__a_very_long_name: 2 } } })
   const rows = session.lines(long).map(row => row.text)
-  const head = rows.findIndex(row => row.startsWith('tools'))
+  // The header goes on a second row in 19 cells; the bar follows it.
+  const head = rows.findIndex(row => row === '▬'.repeat(19)) - 1
 
-  expect(rows[head + 1]).toBe('▬'.repeat(20))
-  expect(rows[head + 2]).toBe('▸ Bash      4')
-  expect(rows[head + 3]).toBe('● a_very_lo 2')
+  // Two columns need 2 x 9 + 2 = 20 cells: in 19 there is one.
+  expect(rows[head + 1]).toBe('▬'.repeat(19))
+  expect(rows[head + 2]).toBe('▸ Bash  4')
+  expect(rows[head + 3]).toBe('● a_ver 2')
 })
 
 test('the GentleAI tasks bar takes the green of the CPU bar', () => {

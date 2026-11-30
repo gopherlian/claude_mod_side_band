@@ -1,6 +1,6 @@
 // The Claude session: context, plan windows, time, cost, tools, turn, model.
 import { formatClock, formatDuration } from '../format'
-import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, toolRanking, toolStackAcross, toolStackDown } from '../sections/stats'
+import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortNames, shortToolName, slicesFor, toolRanking, toolStackAcross, toolStackDown } from '../sections/stats'
 import { blank, compactUsageLines, softRule, usageLines } from '../sections/usage'
 import type { Cell, Line } from '../sections/usage'
 import { flushRight, wrapCells, wrapParts } from '../sections/wrap'
@@ -44,8 +44,8 @@ const costRow = (ctx: GroupContext): Line[] => {
 
 /** At most this many rows of tools in each column; the tools that do not fit are counted in a last `+N more`. */
 const TOOL_ROWS = 6
-/** A tool's name is cut at this many cells. */
-const NAME_WIDTH = 9
+/** A tool's name is cut at this many cells (see `shortNames`). */
+const NAME_WIDTH = 5
 /** Cells between the two columns of the list. */
 const COLUMN_GAP = 2
 /** The stacked bar standing up in the strip is at most this many rows tall. */
@@ -57,20 +57,21 @@ const LIST_MIN = 12
 
 /**
  * The tools used, the most used first, one entry each, all of the same width: the dot of its slice (a `▸` while it
- * runs, a blank where it has no slice), its name cut at 9 cells and its calls. The running tool's name is lit, the
+ * runs, a blank where it has no slice), its name cut at 5 cells and its calls. The running tool's name is lit, the
  * others dim. `named` of the tools wear the colour of their slice in the stacked bar. Nothing is returned where `width`
  * leaves no room for a name of three cells.
  */
 const toolEntries = (ctx: GroupContext, width: number, named: number): Cell[][] => {
   const ranking = toolRanking(ctx.stats.toolCounts ?? {})
   const digits = String(ranking[0]?.count ?? 0).length
-  const name = Math.min(NAME_WIDTH, width - 2 - 1 - digits, Math.max(0, ...ranking.map(tool => tool.name.length)))
+  const short = shortNames(ranking.map(tool => tool.name), Math.min(NAME_WIDTH, width - 2 - 1 - digits))
+  const name = Math.max(0, ...[...short.values()].map(text => text.length))
   if (ranking.length === 0 || name < 3) return []
   const running = ctx.stats.runningTool && shortToolName(ctx.stats.runningTool)
 
   return ranking.map((tool, rank) => [
     { text: tool.name === running ? '▸ ' : rank < named ? '● ' : '  ', color: rank < named ? RING_COLORS[rank] : OTHER_COLOR },
-    { text: tool.name.slice(0, name).padEnd(name), dimColor: tool.name !== running },
+    { text: (short.get(tool.name) ?? '').padEnd(name), dimColor: tool.name !== running },
     { text: ` ${String(tool.count).padStart(digits)}` },
   ])
 }

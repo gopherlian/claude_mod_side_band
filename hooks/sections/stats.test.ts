@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, thinBar, toolRanking, toolStack, toolStackAcross, toolStackDown } from './stats'
+import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, thinBar, toolRanking, toolStack, toolStackAcross, toolStackDown, shortNames } from './stats'
 import type { Cell } from './usage'
 
 const MIN = 60_000
@@ -111,4 +111,36 @@ test('lying down the bar is `▬` runs, standing up it is one `▌` cell a row, 
     { text: '▌', color: RING_COLORS[0] },
     { text: '▌', color: RING_COLORS[1] },
   ])
+})
+
+const shorts = (names: string[], width = 5) => Object.fromEntries(shortNames(names, width))
+
+test('a name is cut at the width, and a short one is left alone', () => {
+  expect(shorts(['Bash', 'WebFetch', 'mem_save', 'Read'])).toEqual({ Bash: 'Bash', WebFetch: 'WebFe', mem_save: 'mem_s', Read: 'Read' })
+})
+
+test('names that would be cut to the same are shortened by what tells them apart', () => {
+  expect(shorts(['mem_get_observation', 'mem_context', 'mem_current_project', 'mem_search', 'ToolSearch'])).toEqual({
+    mem_get_observation: 'm_get',
+    mem_context: 'm_con',
+    mem_current_project: 'm_cur',
+    mem_search: 'm_sea',
+    ToolSearch: 'ToolS',
+  })
+  // Words of camel case count too.
+  expect(shorts(['getUserName', 'getUserRole'])).toEqual({ getUserName: 'gU_Na', getUserRole: 'gU_Ro' })
+})
+
+test('a name that is alone in its cut keeps the plain cut, even beside names that were shortened', () => {
+  const found = shorts(['mem_save', 'mem_search', 'memory'])
+
+  expect(found.memory).toBe('memor')
+  expect(new Set(Object.values(found)).size).toBe(3)
+})
+
+test('where nothing else tells two names apart the last cell is a number, and every name stays different', () => {
+  const found = shorts(['abcdefg', 'abcdefh', 'abcdefi'])
+
+  expect(Object.values(found)).toEqual(['abcd1', 'abcd2', 'abcd3'])
+  expect(shorts(['a_b_x', 'a_b_y'], 3)).toEqual({ a_b_x: 'a_1', a_b_y: 'a_2' })
 })

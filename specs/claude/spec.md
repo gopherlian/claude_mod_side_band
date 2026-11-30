@@ -63,8 +63,8 @@ pace.
   (cyan `#4dd0e1`, green `#68d391`, violet `#b794f4`, yellow `#ecc94b`, blue `#63b3ed`, pink `#f687b3`, in that order).
   There is no track: the bar is always full. With no tool used there is no bar;
 - under the bar a list of the tools used this session, the most used first (ties by name), each one only its name and
-  the number of times used: `● Bash 14`. The name is an MCP tool's own (`mem_save`, without its server), cut at 9
-  cells where it is longer, and the names of all the rows are padded to the same width; the count is right-aligned. A
+  the number of times used: `● Bash 14`. The name is an MCP tool's own (`mem_save`, without its server), cut at 5
+  cells where it is longer (`mem_s`), and the names of all the rows are padded to the same width; the count is right-aligned. A
   tool that has a run in the bar wears its colour on the `●`; the running tool has a `▸` in its place and its name lit,
   the others are dim; a tool without a run has no dot. The list is in two columns, 2 cells apart, filled down the first
   and then the second (as even as they go), where both fit across the band; where they do not it is one column. At
@@ -81,9 +81,18 @@ list would be under 12 cells wide, there is no bar, nor blank row, and the list 
 where they do not. A band too narrow for a name of three cells draws no list.
 
 - *Given* calls of Bash 4, Read 2 and `mem_save` 1 in a band 30 cells wide, *Then* the bar is 17 cyan, 9 green and 4
-  violet cells of `▬`, and under it `▸ Bash     4  ● mem_save 1` and `● Read     2`.
-- *Given* a tool named `a_very_long_name`, *Then* its row reads `a_very_lo` and its count.
-- *Given* a band 20 cells wide and tools with names of 9 cells, *Then* the list is one column.
+  violet cells of `▬`, and under it `▸ Bash  4  ● mem_s 1` and `● Read  2`.
+- *Given* a tool named `a_very_long_name`, *Then* its row reads `a_ver` and its count.
+- *Given* a band 19 cells wide and tools with names of 5 cells, *Then* the list is one column; in 20 it is two.
+- *Given* `mem_get_observation`, `mem_context`, `mem_current_project` and `mem_search` among the tools, *Then* they read
+  `m_get`, `m_con`, `m_cur` and `m_sea`, and a tool like `ToolSearch` that is alone in its cut reads `ToolS`.
+
+**R8d (names told apart).** Tools whose names are cut to the same 5 cells SHALL be shortened so that they can be told
+apart: the words that the colliding names start with (`mem_` in `mem_context` and `mem_current`) shrink to their
+initial, joined to what follows by `_`, and the whole is cut to 5 cells; every name that starts with those words is
+shortened alike, so the list reads the same way. Words are split at `_`, `-`, `.` and at the capitals of a camel case
+name. Where two names are still equal, their last cell is a number (`abcd1`, `abcd2`). A name that is alone in its cut
+keeps the plain cut.
 
 **R8c (separators).** In the stacked band a faint rule SHALL set apart the cost block (`Cost` and `Time`), the tools block
 (the bar and the list) and the turn row; a block that is not drawn leaves no rule.

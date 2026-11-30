@@ -9,6 +9,9 @@ All notable changes to this mod are written here. The format follows
 ### Changed
 - In the bottom band the tools bar is thicker (`▌`, a half cell wide, instead of the thin `┃`) and a blank row sets it
   and the list apart from the `tools N calls` header.
+- A tool's name in the list is cut at 5 letters instead of 9, so two columns fit in more cases. Names that would be cut
+  to the same are shortened to tell them apart: the words they share shrink to their initial (`mem_context` and
+  `mem_current` read `m_con` and `m_cur`).
 - The tools are condensed: the radial chart is now a stacked bar, one run of `▬` for each tool in its own colour and as
   long as its share of the calls (in the bottom band it stands up, in `┃` cells). Each tool in the list has only its
   name, cut at 9 letters, and its number of calls, and the list goes in two columns, in one where they do not fit.
