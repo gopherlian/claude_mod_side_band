@@ -117,5 +117,5 @@ export const time: Group = {
   id: 'time',
   priority: 0,
   lines: timeLines,
-  strip: { min: 22, max: 34, lines: timeLines },
+  strip: { min: 22, lines: timeLines },
 }

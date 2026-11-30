@@ -32,5 +32,5 @@ export const project: Group = {
   lines: ctx => rows(ctx, ' · '),
   // In the strip the column is 12 cells: `3 changed ↑2` fits, with the dots it would not.
   // Under GentleAI where that is shown, in its column.
-  strip: { min: 12, max: 24, lines: ctx => rows(ctx, ' '), under: 'harness' },
+  strip: { min: 12, lines: ctx => rows(ctx, ' '), under: 'harness' },
 }

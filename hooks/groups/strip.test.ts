@@ -141,14 +141,16 @@ test('a group with nothing to show leaves no column: outside a repository there 
   expect(titles).toMatch(/System/)
 })
 
-test('width left over is shared among the columns, up to the most each takes', () => {
+test('width left over is shared among the columns, and the strip fills the width however wide it is', () => {
   const narrow = arrangeStrip(ctx({ columns: 123 }), 8)[0]!.text
   const wide = arrangeStrip(ctx({ columns: 180 }), 8)[0]!.text
   const widest = arrangeStrip(ctx({ columns: 300 }), 8)[0]!.text
 
   expect(wide.indexOf('━━ Claude')).toBeGreaterThan(narrow.indexOf('━━ Claude'))
-  expect(widest.length).toBeLessThan(300)
-  expect(widest.length).toBe(34 + (40 + ASIDE_GAP + 26) + 24 + (21 + ASIDE_GAP + 21) + 3 * STRIP_GAP)
+  expect(widest.indexOf('━━ Claude')).toBeGreaterThan(wide.indexOf('━━ Claude'))
+  for (const columns of [137, 180, 300, 500]) {
+    for (const line of arrangeStrip(ctx({ columns }), 8)) expect(line.text.length).toBe(columns)
+  }
 })
 
 test('the strip is never taller than its rows, and the time frame is never cut', () => {
@@ -202,13 +204,14 @@ test('there is no (*) in the strip', () => {
 })
 
 test('every group has a compact form with its width limits', () => {
-  expect(time.strip).toMatchObject({ min: 22, max: 34 })
-  expect(session.strip).toMatchObject({ min: 28, max: 40 })
-  expect(project.strip).toMatchObject({ min: 12, max: 24 })
-  expect(system.strip).toMatchObject({ min: 15, max: 21 })
-  expect(session.strip!.aside).toMatchObject({ min: 16, max: 26 })
-  expect(system.strip!.aside).toMatchObject({ min: 13, max: 21 })
-  expect(harness.strip).toMatchObject({ min: 24, max: 24 })
+  expect(time.strip).toMatchObject({ min: 22 })
+  expect(session.strip).toMatchObject({ min: 28 })
+  expect(project.strip).toMatchObject({ min: 12 })
+  expect(system.strip).toMatchObject({ min: 15 })
+  expect(session.strip!.aside).toMatchObject({ min: 16 })
+  expect(system.strip!.aside).toMatchObject({ min: 13 })
+  expect(harness.strip).toMatchObject({ min: 24 })
+  for (const form of [time.strip, session.strip, project.strip, system.strip, harness.strip]) expect(form).not.toHaveProperty('max')
   expect(project.strip).toMatchObject({ under: 'harness' })
 })
 
@@ -228,18 +231,22 @@ test('GentleAI and Project share one column: GentleAI above, Project below, each
   expect(column[1]).toMatch(/^Step /)
   expect(column[3]).toMatch(/^Tasks /)
   expect(column[4]).toMatch(/^━━ Project ━+$/)
-  expect(column[5]).toBe('develop'.padEnd(24))
+  expect(column[5]).toMatch(/^develop +$/)
   expect(column[6]).toMatch(/^ +clean$/)
   expect(lines.join('\n').match(/━━ Project/g)).toHaveLength(1)
   expect(lines[0]!.match(/┊/g)).toHaveLength(3)
 })
 
-test('the shared column is as wide as the Project column was, and what does not fit is cut where it ends', () => {
+test('the shared column takes its share of a wide strip, and what does not fit is cut where it ends', () => {
   const lines = texts(arrangeStrip(ctx({ ...withHarness(), columns: 300 }), 8))
   const column = lines.map(row => row.split(' ┊ ')[2] ?? '')
 
-  expect(column.every(row => row.length === 24)).toBe(true)
-  expect(column[1]).toBe('Step  ●●●●●●○ 6/7 close ')
+  const narrow = texts(arrangeStrip(ctx({ ...withHarness(), columns: 137 }), 8)).map(row => row.split(' ┊ ')[2] ?? '')
+
+  expect(new Set(column.map(row => row.length)).size).toBe(1)
+  expect(column[0]!.length).toBeGreaterThan(narrow[0]!.length)
+  expect(column[1]).toMatch(/^Step  ●●●●●●○ 6\/7 close +$/)
+  expect(narrow[1]).toMatch(/^Step  ●●●●●●○ 6\/7 close/)
 })
 
 test('without the harness Project keeps a column of its own, and where GentleAI is dropped Project stays', () => {

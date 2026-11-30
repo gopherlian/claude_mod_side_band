@@ -52,10 +52,9 @@ export type GroupContext = {
   season?: SeasonId
 }
 
-/** The compact form of a group, for the strip: a column that is `min` to `max` cells wide. */
+/** The compact form of a group, for the strip: a column that is at least `min` cells wide and takes its share of the width left over. */
 export type Strip = {
   min: number
-  max: number
   /**
    * The rows of the column, `ctx.columns` wide and at most `ctx.budget` tall, most important first, so that
    * cutting at the bottom always leaves something whole.
@@ -65,7 +64,7 @@ export type Strip = {
    * A second block drawn to the right of `lines`, inside the same column, under the same title: its own least and
    * most width, its rows cut at `ctx.budget`. A block with no rows is not drawn.
    */
-  aside?: { min: number; max: number; lines: (ctx: GroupContext) => Line[] }
+  aside?: { min: number; lines: (ctx: GroupContext) => Line[] }
   /** The id of a group whose column this one is drawn in, under it and under its own rule, where that group is shown. */
   under?: string
 }

@@ -76,7 +76,6 @@ export const system: Group = {
   // In the strip: the resources in one column and the rates under them; the containers stand to the right.
   strip: {
     min: 15,
-    max: 21,
     lines: (ctx: GroupContext): Line[] => {
       const s = ctx.system
       const lines: Line[] = percents(ctx).map(m => joined(compactMeter(m.label, m.percent, ctx.columns, m.resource)))
@@ -94,7 +93,6 @@ export const system: Group = {
     },
     aside: {
       min: 13,
-      max: 21,
       lines: (ctx: GroupContext): Line[] => docker.lines(ctx).slice(0, ctx.budget ?? Number.POSITIVE_INFINITY),
     },
   },

@@ -117,5 +117,5 @@ export const harness: Group = {
   priority: 4,
   lines: rows,
   // In the strip it is the width of the Project column it shares: what does not fit is cut where the column ends.
-  strip: { min: 24, max: 24, lines: ctx => rows(ctx).slice(0, ctx.budget ?? Number.POSITIVE_INFINITY) },
+  strip: { min: 24, lines: ctx => rows(ctx).slice(0, ctx.budget ?? Number.POSITIVE_INFINITY) },
 }

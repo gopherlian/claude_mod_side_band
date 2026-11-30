@@ -41,24 +41,13 @@ export const cellsOf = (line: Line, width: number): Cell[] => {
 /** Cells between a column's rows and the block to their right. */
 export const ASIDE_GAP = 2
 
-type Span = { min: number; max: number }
+type Span = { min: number }
 
-/** The width each block takes: its least, then what is left shared one cell at a time, up to each one's most. */
+/** The width each block takes: its least, then what is left shared evenly, the first blocks taking the odd cells. */
 const widthsOf = (forms: Span[], total: number, gap = STRIP_GAP): number[] => {
-  const widths = forms.map(form => form.min)
-  let spare = total - (widths.reduce((sum, w) => sum + w, 0) + gap * (forms.length - 1))
-  for (let grew = true; spare > 0 && grew; ) {
-    grew = false
-    forms.forEach((form, i) => {
-      if (spare > 0 && (widths[i] ?? 0) < form.max) {
-        widths[i] = (widths[i] ?? 0) + 1
-        spare -= 1
-        grew = true
-      }
-    })
-  }
+  const spare = Math.max(0, total - (forms.reduce((sum, form) => sum + form.min, 0) + gap * (forms.length - 1)))
 
-  return widths
+  return forms.map((form, i) => form.min + Math.floor(spare / forms.length) + (i < spare % forms.length ? 1 : 0))
 }
 
 /**
@@ -88,7 +77,7 @@ export const arrangeStrip = (ctx: GroupContext, rows: number, all: Group[] = gro
     const form = forms(group)
     const aside = asideOf(group)
 
-    return aside ? { min: form.min + ASIDE_GAP + aside.min, max: form.max + ASIDE_GAP + aside.max } : form
+    return { min: aside ? form.min + ASIDE_GAP + aside.min : form.min }
   }
 
   let shown = all.filter(group => group.strip && body(group, forms(group).min).length > 0)
@@ -103,7 +92,7 @@ export const arrangeStrip = (ctx: GroupContext, rows: number, all: Group[] = gro
 
   const heads = leaders(shown)
   const spans = heads.map(spanOf)
-  const widths = heads.length === 1 ? [Math.min(ctx.columns, spans[0]!.max)] : widthsOf(spans, ctx.columns)
+  const widths = heads.length === 1 ? [ctx.columns] : widthsOf(spans, ctx.columns)
   const rule = (group: Group, width: number): Line => cellsLine(cellsOf(titledRule(group.label!, width), width))
 
   const columns = heads.map((group, i) => {

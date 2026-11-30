@@ -213,7 +213,6 @@ export const session: Group = {
   // In the strip the facts stand in one column, the tools in a block to its right, drawn as in the stacked band.
   strip: {
     min: 28,
-    max: 40,
     lines: (ctx: GroupContext): Line[] => {
       const { usage, stats } = ctx
       const lines = compactUsageLines(usage && { ...usage, categories: stats.categories }, ctx.columns, ctx.now)
@@ -223,7 +222,6 @@ export const session: Group = {
     },
     aside: {
       min: 16,
-      max: 26,
       lines: (ctx: GroupContext): Line[] => (ctx.usage ? toolsBeside(ctx) : []),
     },
   },

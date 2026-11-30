@@ -165,7 +165,7 @@ GentleAI and Project share one column, GentleAI above, Project below, each under
 to the right of its bars, a stacked bar standing up with the list beside it, and System draws its containers to the right
 of its bars, which stand in one column. The columns need 131 columns across to show every group (Project alone, without
 GentleAI, needs 119). Fewer than that and
-whole groups are dropped, Docker first, then GentleAI, then System, then Project, then Claude; the time always stays. Width left over is shared among the columns. The strip is
+whole groups are dropped, Docker first, then GentleAI, then System, then Project, then Claude; the time always stays. Width left over is shared among the columns, with no limit: the strip always fills the width of the window. The strip is
 never taller than the rows the pane has, and a column that is taller is cut at the bottom, the least important row
 first. In the strip the weather outlook is one row (`UV` is left out where it does not fit) and the version of the mod
 is the last row of the Time column. The band asks for 8 rows when it opens, which is what the tallest column needs. The
@@ -376,7 +376,7 @@ docs/img/              the screenshots (generated: they are redrawn with every v
 
 Adding a group is adding a file in `hooks/groups/` that exports a `Group` (an `id`, an optional `label`, a
 `priority`, a `lines(ctx)` function, optionally a `heading(ctx)` for the blank row above its rule and, to be in the
-strip, a compact `strip` form with its least and most width) and appending it to the list in `hooks/groups/index.ts`,
+strip, a compact `strip` form with its least width) and appending it to the list in `hooks/groups/index.ts`,
 after writing its spec in `specs/`. Every group reads only its own part of the context. Every file has a test beside it; a change to
 what is drawn changes its test.
 
