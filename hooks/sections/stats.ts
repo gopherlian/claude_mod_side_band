@@ -1,4 +1,4 @@
-// Small graphics for the Claude group: the model's name, the effort as pips, the tool calls as a radial chart.
+// Small graphics for the Claude group: the model's name, the effort as pips, the tool calls as a stacked bar.
 import type { Cell } from './usage'
 
 const MODEL_ID = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{6,8})?$/
@@ -64,60 +64,55 @@ export const RING_COLORS = ['#4dd0e1', '#68d391', '#b794f4', '#ecc94b', '#63b3ed
 /** The colour of the tools that have no slice of their own, in the chart and in the list. */
 export const OTHER_COLOR = '#718096'
 
-/** A slice is never narrower than this share of the turn, so a tool with few calls still shows. */
-const MIN_SLICE = 0.05
+/**
+ * How many tools get a slice of their own in a stacked bar `cells` cells long, out of `total` tools used: one for each
+ * colour. Where more tools were used than that, the last cell run is the grey one of the rest, so it takes a cell too.
+ */
+export const slicesFor = (total: number, cells: number): number => {
+  if (cells < 2) return 0
+  const room = Math.min(RING_COLORS.length, cells)
 
-/** The dots of a braille cell: `[column][row]`, as the bits of its character. */
-const DOT_BITS = [
-  [0x01, 0x02, 0x04, 0x40],
-  [0x08, 0x10, 0x20, 0x80],
-]
+  return total <= room ? total : Math.min(RING_COLORS.length, cells - 1)
+}
 
-/** How many tools get a slice of their own in a radial chart `rows` rows tall: one for each colour. */
-export const slicesFor = (rows: number): number => (rows >= 2 ? RING_COLORS.length : 0)
+/** A run of a stacked bar: `size` cells of one colour. */
+export type StackRun = { size: number; color: string }
 
 /**
- * The tools as one ring cut in slices, in a braille canvas `rows` rows tall and `2 * rows` cells wide (a cell is twice
- * as tall as it is wide and holds 2 x 4 dots, so the dots are square and the chart is round). From the top, clockwise,
- * each tool has a slice as wide as its share of all the calls, the busiest first; the tools past the colours share a
- * last grey slice. `counts` are the calls of each tool, the most used first. A cell shows the colour of the slice that
- * has most dots in it.
+ * The tools as one stacked bar `cells` cells long, in whole cells: each tool a run as long as its share of all the
+ * calls, the busiest first, the tools past the colours sharing a last grey run. `counts` are the calls of each tool,
+ * the most used first. Every run has at least one cell, so a tool with few calls still shows; the rest of the cells
+ * go by the largest remainder, so the runs always add up to `cells`.
  */
-export const toolRadial = (counts: number[], rows: number): Cell[][] => {
+export const toolStack = (counts: number[], cells: number): StackRun[] => {
+  const named = slicesFor(counts.length, cells)
   const total = counts.reduce((sum, count) => sum + count, 0)
-  const named = Math.min(counts.length, slicesFor(rows))
   if (named === 0 || total <= 0) return []
 
-  const shares = counts.slice(0, named).map(count => Math.max(MIN_SLICE, count / total))
-  const others = counts.slice(named).reduce((sum, count) => sum + count, 0)
-  if (others > 0) shares.push(Math.max(MIN_SLICE, others / total))
-  const sum = shares.reduce((acc, share) => acc + share, 0)
-  const ends = shares.map((_, i) => shares.slice(0, i + 1).reduce((acc, share) => acc + share, 0) / sum)
+  const rest = counts.slice(named).reduce((sum, count) => sum + count, 0)
+  const calls = [...counts.slice(0, named), ...(rest > 0 ? [rest] : [])]
+  const exact = calls.map(count => (count / total) * cells)
+  const sizes = exact.map(size => Math.max(1, Math.floor(size)))
 
-  const centre = rows * 2 - 0.5
-  const thickness = Math.max(2, Math.round(centre * 0.36))
+  let spare = cells - sizes.reduce((sum, size) => sum + size, 0)
+  while (spare !== 0) {
+    const order = sizes
+      .map((size, i) => ({ i, gap: exact[i]! - size }))
+      .filter(slice => spare > 0 || sizes[slice.i]! > 1)
+      .sort((a, b) => (spare > 0 ? b.gap - a.gap : a.gap - b.gap))
+    const pick = order[0]
+    if (!pick) break
+    sizes[pick.i] = sizes[pick.i]! + Math.sign(spare)
+    spare -= Math.sign(spare)
+  }
 
-  return Array.from({ length: rows }, (_, row) => {
-    const cells: Cell[] = []
-    for (let col = 0; col < rows * 2; col += 1) {
-      let mask = 0
-      const dots = Array<number>(shares.length).fill(0)
-      for (let dx = 0; dx < 2; dx += 1) {
-        for (let dy = 0; dy < 4; dy += 1) {
-          const x = col * 2 + dx - centre
-          const y = row * 4 + dy - centre
-          const distance = Math.hypot(x, y)
-          if (distance > centre || distance < centre - thickness) continue
-          const turn = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1
-          const slice = Math.min(shares.length - 1, ends.findIndex(end => turn < end))
-          mask |= DOT_BITS[dx]?.[dy] ?? 0
-          dots[slice] = (dots[slice] ?? 0) + 1
-        }
-      }
-      const best = dots.indexOf(Math.max(...dots))
-      cells.push(mask === 0 ? { text: '\u2800' } : { text: String.fromCharCode(0x2800 + mask), color: RING_COLORS[best] ?? OTHER_COLOR })
-    }
-
-    return cells
-  })
+  return sizes.map((size, i) => ({ size, color: RING_COLORS[i] && i < named ? RING_COLORS[i]! : OTHER_COLOR }))
 }
+
+/** The stacked bar lying down, `cells` across: a `▬` run for each tool, in its colour. */
+export const toolStackAcross = (counts: number[], cells: number): Cell[] =>
+  toolStack(counts, cells).map(run => ({ text: '▬'.repeat(run.size), color: run.color }))
+
+/** The stacked bar standing up, `cells` tall: one `┃` cell for each row, in the colour of the tool that owns it. */
+export const toolStackDown = (counts: number[], cells: number): Cell[] =>
+  toolStack(counts, cells).flatMap(run => Array.from({ length: run.size }, () => ({ text: '┃', color: run.color })))

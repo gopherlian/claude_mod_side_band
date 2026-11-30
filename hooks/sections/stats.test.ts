@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, thinBar, toolRadial, toolRanking } from './stats'
+import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, thinBar, toolRanking, toolStack, toolStackAcross, toolStackDown } from './stats'
 import type { Cell } from './usage'
 
 const MIN = 60_000
@@ -61,56 +61,54 @@ test('a bar is `▬` where full, the thin line where not, and steps by halves of
   expect(thinBar(1, 4)).toEqual({ fill: '▬▬▬▬', track: '' })
 })
 
-const colours = (rows: { color?: string }[][]) => new Set(rows.flat().flatMap(cell => (cell.color ? [cell.color] : [])))
-const cellsOf = (rows: { color?: string }[][], color: string) =>
-  rows.flatMap((row, r) => row.flatMap((cell, col) => (cell.color === color ? [{ r, col }] : [])))
+const sizes = (counts: number[], cells: number) => toolStack(counts, cells).map(run => run.size)
 
-test('the radial chart is as tall as asked and twice as wide, in braille, and is empty with nothing to show', () => {
-  const rows = toolRadial([30, 8, 4], 6)
+test('the stacked bar gives each tool a run as long as its share of the calls, the busiest first', () => {
+  expect(sizes([30, 8, 4], 21)).toEqual([15, 4, 2])
+  expect(toolStack([30, 8, 4], 21).map(run => run.color)).toEqual(RING_COLORS.slice(0, 3))
+  // Proportional to the calls, not to their square root.
+  expect(sizes([3, 1], 8)).toEqual([6, 2])
+})
 
-  expect(rows).toHaveLength(6)
-  for (const row of rows) {
-    expect(row).toHaveLength(12)
-    expect(row.map(cell => cell.text).join('')).toMatch(/^[\u2800-\u28ff]{12}$/)
+test('the runs always add up to the cells, and a tool with few calls still has one', () => {
+  for (const cells of [2, 5, 6, 7, 13, 30]) {
+    for (const counts of [[1000, 1], [9, 8, 7, 6, 5, 4, 3, 2], [1, 1, 1], [5]]) {
+      const runs = sizes(counts, cells)
+      expect(runs.reduce((sum, size) => sum + size, 0)).toBe(cells)
+      expect(runs.every(size => size >= 1)).toBe(true)
+    }
   }
-  expect(toolRadial([], 6)).toEqual([])
-  expect(toolRadial([0], 6)).toEqual([])
-  expect(toolRadial([5], 1)).toEqual([])
+  expect(sizes([1000, 1], 10)).toEqual([9, 1])
 })
 
-test('the chart is one ring with a hole: the centre is blank', () => {
-  const rows = toolRadial([30, 8, 4], 6)
+test('the tools past the colours share a last grey run, and a bar too short for them keeps one cell for it', () => {
+  const many = toolStack([9, 8, 7, 6, 5, 4, 3, 2], 20)
 
-  expect(rows[2]![5]!.text).toBe('\u2800')
-  expect(rows[3]![6]!.text).toBe('\u2800')
-  expect(rows[0]!.some(cell => cell.text !== '\u2800')).toBe(true)
+  expect(many).toHaveLength(RING_COLORS.length + 1)
+  expect(many.map(run => run.color)).toEqual([...RING_COLORS, OTHER_COLOR])
+  expect(slicesFor(8, 20)).toBe(RING_COLORS.length)
+  expect(slicesFor(8, 4)).toBe(3)
+  expect(slicesFor(3, 4)).toBe(3)
+  expect(slicesFor(6, 6)).toBe(6)
+  expect(slicesFor(7, 6)).toBe(5)
 })
 
-test('each tool has a slice in its own colour, the busiest first from the top, clockwise', () => {
-  const rows = toolRadial([30, 8, 4], 6)
-
-  expect([...colours(rows)].sort()).toEqual(RING_COLORS.slice(0, 3).sort())
-  // The busiest is 30 of 42 calls: it starts at the top and goes past the bottom, so the left side is the others'.
-  const first = cellsOf(rows, RING_COLORS[0]!)
-  expect(first.some(({ r, col }) => r === 0 && col >= 6)).toBe(true)
-  expect(first.filter(({ col }) => col >= 6).length).toBeGreaterThan(first.filter(({ col }) => col < 6).length)
-  expect(cellsOf(rows, RING_COLORS[2]!).every(({ col }) => col < 6)).toBe(true)
+test('there is no bar with nothing to show, nor one shorter than two cells', () => {
+  expect(toolStack([], 10)).toEqual([])
+  expect(toolStack([0], 10)).toEqual([])
+  expect(toolStack([5], 1)).toEqual([])
+  expect(slicesFor(0, 10)).toBe(0)
 })
 
-test('the slices are proportional to the calls, not to their square root', () => {
-  const rows = toolRadial([3, 1], 6)
-  const big = cellsOf(rows, RING_COLORS[0]!).length
-  const small = cellsOf(rows, RING_COLORS[1]!).length
-
-  expect(big).toBeGreaterThan(small * 2)
-})
-
-test('a tool with few calls still has a slice, and the tools past the colours share a grey one', () => {
-  expect(colours(toolRadial([1000, 1], 6)).has(RING_COLORS[1]!)).toBe(true)
-  expect(slicesFor(6)).toBe(RING_COLORS.length)
-  expect(slicesFor(1)).toBe(0)
-
-  const many = toolRadial([9, 8, 7, 6, 5, 4, 3, 2], 6)
-  expect(colours(many).has(OTHER_COLOR)).toBe(true)
-  expect(colours(many).size).toBe(RING_COLORS.length + 1)
+test('lying down the bar is `▬` runs, standing up it is one `┃` cell a row, each in its tool colour', () => {
+  expect(toolStackAcross([3, 1], 8)).toEqual([
+    { text: '▬▬▬▬▬▬', color: RING_COLORS[0] },
+    { text: '▬▬', color: RING_COLORS[1] },
+  ])
+  expect(toolStackDown([3, 1], 4)).toEqual([
+    { text: '┃', color: RING_COLORS[0] },
+    { text: '┃', color: RING_COLORS[0] },
+    { text: '┃', color: RING_COLORS[0] },
+    { text: '┃', color: RING_COLORS[1] },
+  ])
 })

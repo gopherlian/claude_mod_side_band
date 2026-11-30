@@ -120,10 +120,10 @@ test('where the columns do not all fit the group with the highest priority numbe
   const titles = (columns: number) =>
     texts(arrangeStrip(ctx({ columns }), 8)).join('\n').match(/━━ (Claude|Project|System)/g)?.map(t => t.slice(3))
 
-  expect(titles(137)).toEqual(['Claude', 'Project', 'System'])
+  expect(titles(123)).toEqual(['Claude', 'Project', 'System'])
   expect(titles(110)).toEqual(['Claude', 'Project'])
-  expect(titles(90)).toEqual(['Claude'])
-  expect(titles(80)).toBeUndefined()
+  expect(titles(80)).toEqual(['Claude'])
+  expect(titles(70)).toBeUndefined()
 })
 
 test('the time is never dropped, even where nothing else fits', () => {
@@ -142,13 +142,13 @@ test('a group with nothing to show leaves no column: outside a repository there 
 })
 
 test('width left over is shared among the columns, up to the most each takes', () => {
-  const narrow = arrangeStrip(ctx({ columns: 137 }), 8)[0]!.text
+  const narrow = arrangeStrip(ctx({ columns: 123 }), 8)[0]!.text
   const wide = arrangeStrip(ctx({ columns: 180 }), 8)[0]!.text
   const widest = arrangeStrip(ctx({ columns: 300 }), 8)[0]!.text
 
   expect(wide.indexOf('━━ Claude')).toBeGreaterThan(narrow.indexOf('━━ Claude'))
   expect(widest.length).toBeLessThan(300)
-  expect(widest.length).toBe(34 + (40 + ASIDE_GAP + 56) + 24 + (21 + ASIDE_GAP + 21) + 3 * STRIP_GAP)
+  expect(widest.length).toBe(34 + (40 + ASIDE_GAP + 36) + 24 + (21 + ASIDE_GAP + 21) + 3 * STRIP_GAP)
 })
 
 test('the strip is never taller than its rows, and the time frame is never cut', () => {
@@ -163,8 +163,8 @@ test('the strip is never taller than its rows, and the time frame is never cut',
 })
 
 test('with rows to spare the clock is big, three rows tall; with few it is text', () => {
-  const tall = texts(arrangeStrip(ctx(), 8)).slice(0, 8).map(row => row.slice(0, 24)).join('\n')
-  const short = texts(arrangeStrip(ctx(), 4)).map(row => row.slice(0, 24)).join('\n')
+  const tall = texts(arrangeStrip(ctx(), 8)).slice(0, 8).map(row => row.slice(0, 34)).join('\n')
+  const short = texts(arrangeStrip(ctx(), 4)).map(row => row.slice(0, 34)).join('\n')
 
   expect(tall).toMatch(/[█▀▄]/)
   expect(short).not.toMatch(/[█▀▄]/)
@@ -185,8 +185,8 @@ test('every column is cut at the bottom to the rows given, keeping what comes fi
 
 test('after the columns, the credit, if all of it fits below a blank row', () => {
   const credit = creditLines(99)
-  const withCredit = arrangeStrip(ctx(), 9 + 1 + credit.length, groups, credit)
-  const without = arrangeStrip(ctx(), 9 + credit.length, groups, credit)
+  const withCredit = arrangeStrip(ctx(), 8 + 1 + credit.length, groups, credit)
+  const without = arrangeStrip(ctx(), 8 + credit.length, groups, credit)
 
   expect(texts(withCredit).slice(-credit.length)).toEqual(texts(credit))
   expect(texts(withCredit)[withCredit.length - credit.length - 1]!.trim()).toBe('')
@@ -194,7 +194,7 @@ test('after the columns, the credit, if all of it fits below a blank row', () =>
 })
 
 test('with no credit given, nothing follows the columns', () => {
-  expect(arrangeStrip(ctx(), 20)).toHaveLength(9)
+  expect(arrangeStrip(ctx(), 20)).toHaveLength(8)
 })
 
 test('there is no (*) in the strip', () => {
@@ -206,7 +206,7 @@ test('every group has a compact form with its width limits', () => {
   expect(session.strip).toMatchObject({ min: 28, max: 40 })
   expect(project.strip).toMatchObject({ min: 12, max: 24 })
   expect(system.strip).toMatchObject({ min: 15, max: 21 })
-  expect(session.strip!.aside).toMatchObject({ min: 34, max: 56 })
+  expect(session.strip!.aside).toMatchObject({ min: 20, max: 36 })
   expect(system.strip!.aside).toMatchObject({ min: 13, max: 21 })
   expect(harness.strip).toMatchObject({ min: 24, max: 24 })
   expect(project.strip).toMatchObject({ under: 'harness' })
@@ -258,8 +258,8 @@ test('Claude and System draw their aside to the right of their rows, under one r
 
   expect(claude[0]).toMatch(/^━━ Claude ━+$/)
   expect(claude[1]).toMatch(/^Context .* 17% {2}tools 42 calls/)
-  expect(claude[2]).toMatch(/2h30m +$/)
-  expect(claude[3]).toMatch(/[\u2800-\u28ff]{10} {3}● Bash/)
+  expect(claude[2]).toMatch(/2h30m {2}┃ {2}● Bash 30 {2}/)
+  expect(claude[3]).toMatch(/┃ {2}● Read +8/)
   expect(machine[0]).toMatch(/^━━ System ━+$/)
   expect(machine[1]).toMatch(/^CPU .*% {2} +1 running$/)
   expect(machine[2]).toMatch(/^GPU .*% {2} +web$/)

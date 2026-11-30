@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
+import { RING_COLORS } from '../sections/stats'
 import { project } from './project'
 import { session } from './session'
 import { system } from './system'
@@ -73,44 +74,56 @@ test('the compact Claude column: context on one row, the windows, the cost, the 
   expect(rows.every(row => row.length <= 30)).toBe(true)
 })
 
-test('the tools stand in a block to the right of the Claude column: header, a blank row, then the radial chart with the list beside it', () => {
+test('the tools stand in a block to the right of the Claude column: the header, then the stacked bar standing up with the list beside it', () => {
   const rows = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 8 })))
 
-  expect(rows).toHaveLength(8)
+  expect(rows).toHaveLength(7)
   expect(rows[0]).toBe('tools 42 calls')
-  expect(rows[1]!.trim()).toBe('')
-  expect(rows[2]).toMatch(/^[\u2800-\u28ff]{12} {3}● Bash +▬+╸?─* +30$/)
-  expect(rows[3]).toMatch(/^[\u2800-\u28ff]{12} {3}● Read /)
-  expect(rows[4]).toMatch(/^[\u2800-\u28ff]{12} {3}● Edit /)
-  expect(rows[5]).toMatch(/^[\u2800-\u28ff]{12}\s*$/)
+  expect(rows[1]).toBe('┃  ● Bash 30  ● Edit  4')
+  expect(rows[2]).toBe('┃  ● Read  8')
+  expect(rows.slice(3)).toEqual(['┃', '┃', '┃', '┃'])
   expect(rows.every(row => row.length <= 34)).toBe(true)
 })
 
-test('the radial chart shrinks with the rows, and with fewer than three it gives way to the list under the header', () => {
-  const five = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 5 })))
-  const four = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 4 })))
+test('the bar is as tall as the rows and each tool owns rows in proportion to its calls, in its colour', () => {
+  const cells = session.strip!.aside!.lines(ctx({ columns: 34, budget: 7 })).slice(1)
 
-  expect(five).toHaveLength(5)
-  expect(five[1]!.trim()).toBe('')
-  expect(five[2]).toMatch(/^[\u2800-\u28ff]{6} {3}● Bash /)
-  expect(four).toEqual(['tools 42 calls', expect.stringMatching(/^ {2}Bash /), expect.stringMatching(/^ {2}Read /), expect.stringMatching(/^ {2}Edit /)])
-  expect(texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 1 })))).toEqual(['tools 42 calls'])
-  expect(texts(session.strip!.aside!.lines(ctx({ columns: 20, budget: 8 }))).some(row => /[\u2800-\u28ff]/.test(row))).toBe(false)
+  // 6 rows for 42 calls: Bash 30 gets 4, Read 8 gets 1, Edit 4 gets 1.
+  expect(cells).toHaveLength(6)
+  expect(cells.map(line => line.cells![0]!.text)).toEqual(['┃', '┃', '┃', '┃', '┃', '┃'])
+  expect(cells.map(line => line.cells![0]!.color)).toEqual([
+    RING_COLORS[0], RING_COLORS[0], RING_COLORS[0], RING_COLORS[0], RING_COLORS[1], RING_COLORS[2],
+  ])
 })
 
-test('with many tools and room the list goes in two columns, and the bars get shorter', () => {
-  const toolCounts = { Bash: 30, Read: 20, Edit: 12, Grep: 9, Write: 7, Glob: 5, mcp__a__mem_save: 4, Task: 2, WebFetch: 1 }
-  const stats = { ...ctx().stats, toolCounts }
-  const wide = texts(session.strip!.aside!.lines(ctx({ columns: 56, budget: 8, stats })))
-  const narrow = texts(session.strip!.aside!.lines(ctx({ columns: 40, budget: 8, stats })))
+test('the bar shrinks with the rows, and with fewer than two rows it gives way to the list under the header', () => {
+  const four = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 4 })))
+  const two = texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 2 })))
 
-  expect(wide).toHaveLength(8)
-  expect(wide[2]).toMatch(/^[\u2800-\u28ff]{12} {3}● Bash +▬+╸?─* +30 {2}[ ●] +\S+ +▬/)
-  expect(wide.join('\n')).toMatch(/WebFetch/)
+  // Three rows of bar: three cells, so each of the three tools owns one.
+  expect(four).toEqual(['tools 42 calls', '┃  ● Bash 30  ● Edit  4', '┃  ● Read  8', '┃'])
+  // One row of bar is too little to be one: the list alone, under the header, what does not fit counted.
+  expect(two).toEqual(['tools 42 calls', '  Bash 30    +2 more'])
+  expect(texts(session.strip!.aside!.lines(ctx({ columns: 34, budget: 1 })))).toEqual(['tools 42 calls'])
+  // Too narrow for a list beside the bar: the list alone under the header, in one column.
+  expect(texts(session.strip!.aside!.lines(ctx({ columns: 10, budget: 8 })))).not.toContain('┃')
+})
+
+test('the list has two columns, filled down the first and then the second, with names cut at nine cells', () => {
+  const toolCounts = { Bash: 30, Read: 20, Edit: 12, Grep: 9, Write: 7, Glob: 5, mcp__a__mem_save: 4, Task: 2, WebFetch_long_name: 1 }
+  const stats = { ...ctx().stats, toolCounts }
+  const wide = texts(session.strip!.aside!.lines(ctx({ columns: 36, budget: 8, stats })))
+  const narrow = texts(session.strip!.aside!.lines(ctx({ columns: 16, budget: 8, stats })))
+
+  expect(wide).toHaveLength(7)
+  expect(wide[1]).toMatch(/^┃ {2}● Bash +30 {4}Glob +5$/)
+  expect(wide.join('\n')).toContain('WebFetch_')
+  expect(wide.join('\n')).not.toContain('WebFetch_l')
   expect(wide.join('\n')).not.toMatch(/more/)
-  expect(wide.every(row => row.length <= 56)).toBe(true)
+  expect(wide.every(row => row.length <= 36)).toBe(true)
   // Too narrow for two columns: one column, with the tools left out counted.
-  expect(narrow.join('\n')).toMatch(/\+4 more/)
+  expect(narrow.join('\n')).toMatch(/\+\d+ more/)
+  expect(narrow.every(row => row.length <= 16)).toBe(true)
 })
 
 test('the compact Claude column is cut to its rows at the bottom', () => {

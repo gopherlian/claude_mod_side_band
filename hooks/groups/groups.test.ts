@@ -175,7 +175,7 @@ const busy = (over: Partial<GroupContext> = {}) =>
     ...over,
   })
 
-test('the session group draws the cost, the tools chart, the turn and the model, and no reset rows', () => {
+test('the session group draws the cost, the tools bar, the turn and the model, and no reset rows', () => {
   const lines = session.lines(busy()).map(l => l.text)
 
   expect(lines.some(l => l.startsWith('↻'))).toBe(false)
@@ -185,15 +185,12 @@ test('the session group draws the cost, the tools chart, the turn and the model,
   expect(lines).toContain('Cost $3.00  $3.00/h')
   expect(lines).toContain('Time 1h00m')
   expect(lines).toContain('tools 7 calls ▸ Bash')
-  // Under the header, between two blank rows, the radial chart at the left (five rows tall in 30 cells) and the list at its right.
+  // Under the header, the stacked bar across the band, then the list in two columns: name and calls.
   const head = lines.findIndex(l => l.startsWith('tools'))
-  expect(lines[head + 1]).toBe(' ')
-  const block = lines.slice(head + 2, head + 7)
-  for (const row of block) expect(row).toMatch(/^[\u2800-\u28ff]{10} {1}/)
-  expect(block[0]).toMatch(/^[\u2800-\u28ff]{10} {1}▸ Bash {5}▬+╸?─* 4$/)
-  expect(block[1]).toMatch(/^[\u2800-\u28ff]{10} {1}● Read {5}▬+╸?─* 2$/)
-  expect(block[2]).toMatch(/^[\u2800-\u28ff]{10} {1}● mem_save ▬+╸?─* 1$/)
-  expect(lines[head + 7]).toBe(' ')
+  expect(lines[head + 1]).toBe('▬'.repeat(30))
+  expect(lines[head + 2]).toBe('▸ Bash     4  ● mem_save 1')
+  expect(lines[head + 3]).toBe('● Read     2')
+  expect(lines[head + 4]).toBe('─'.repeat(30))
   expect(lines).toContain('turn 0:42'.padStart(30))
   expect(lines).toContain('Sonnet 5.5 ●●○○○ medium')
   expect(lines[lines.length - 2]).toBe('─'.repeat(30))
@@ -725,12 +722,12 @@ test('what the harness is doing is read whole: it goes over as many rows as it n
   expect(now.map(row => row.trim()).join(' ').replace(/^Now\s+▸ /, '')).toBe(`${task} +1`)
 })
 
-test('the radial chart is drawn from the tools used this session, and with none used there is neither chart nor list', () => {
+test('the stacked bar is drawn from the tools used this session, and with none used there is neither bar nor list', () => {
   const none = busy({ stats: { ...busy().stats, toolCounts: {} } })
   const rows = session.lines(none).map(l => l.text)
   const head = rows.findIndex(l => l.startsWith('tools'))
 
-  expect(rows.some(row => /^[\u2800-\u28ff]+$/.test(row))).toBe(false)
+  expect(rows.some(row => /^▬+$/.test(row))).toBe(false)
   expect(rows[head + 1]).toBe('─'.repeat(30))
   expect(session.strip!.aside!.lines({ ...none, budget: 8 }).map(line => line.text)).toEqual(['tools 7 calls ▸ Bash'])
 })
@@ -745,26 +742,29 @@ test('the Tasks row is an empty bar and a dim `-/-` when there is no checklist o
   expect(harness.lines(harnessCtx()).at(-1)!.text).toMatch(/ 2\/5$/)
 })
 
-test('each slice of the radial chart has its colour, and the list beside it wears the same one: a dot (or `▸`) and the bar', () => {
+test('each run of the stacked bar has its colour, and the list wears the same one on its dot (or `▸`)', () => {
   const rows = session.lines(busy())
-  const chart = rows.filter(row => /^[\u2800-\u28ff]{10}/.test(row.text))
-  const used = new Set(chart.flatMap(row => row.cells!.flatMap(cell => (cell.color && /[\u2800-\u28ff]/.test(cell.text) ? [cell.color] : []))))
-  const list = ['▸ Bash', '● Read', '● mem_save'].map(start => chart.find(row => row.text.slice(11).startsWith(start))!)
+  const head = rows.findIndex(row => row.text.startsWith('tools'))
+  const bar = rows[head + 1]!
+  const list = rows[head + 2]!
 
-  expect(chart).toHaveLength(5)
-  expect([...used].sort()).toEqual(RING_COLORS.slice(0, 3).sort())
-  list.forEach((row, i) => {
-    expect(row.cells!.some(cell => cell.color === RING_COLORS[i] && (cell.text === '● ' || cell.text === '▸ '))).toBe(true)
-    expect(row.cells!.some(cell => cell.color === RING_COLORS[i] && cell.text.includes('▬'))).toBe(true)
-  })
+  expect(bar.cells!.map(cell => cell.color)).toEqual(RING_COLORS.slice(0, 3))
+  expect(bar.cells!.map(cell => cell.text.length)).toEqual([17, 9, 4])
+  expect(list.cells!.find(cell => cell.text === '▸ ')!.color).toBe(RING_COLORS[0])
+  expect(list.cells!.find(cell => cell.text === '● ')!.color).toBe(RING_COLORS[2])
+  expect(rows[head + 3]!.cells!.find(cell => cell.text === '● ')!.color).toBe(RING_COLORS[1])
+  // The list carries a name and a count only: no bar of its own.
+  expect(rows.slice(head + 2, head + 4).some(row => /[▬╸]/.test(row.text))).toBe(false)
 })
 
-test('where the band is too narrow for the chart and the list side by side, the chart is centred above the list', () => {
-  const rows = session.lines(busy({ columns: 24 }))
-  const chart = rows.filter(row => /^[\u2800-\u28ff]{12}$/.test(row.text))
+test('where the band is too narrow for two columns the list is one, and a name is cut at nine cells', () => {
+  const long = busy({ columns: 20, stats: { ...busy().stats, toolCounts: { Bash: 4, mcp__x__a_very_long_name: 2 } } })
+  const rows = session.lines(long).map(row => row.text)
+  const head = rows.findIndex(row => row.startsWith('tools'))
 
-  expect(chart).toHaveLength(6)
-  expect(chart.every(row => row.align === 'center')).toBe(true)
+  expect(rows[head + 1]).toBe('▬'.repeat(20))
+  expect(rows[head + 2]).toBe('▸ Bash      4')
+  expect(rows[head + 3]).toBe('● a_very_lo 2')
 })
 
 test('the GentleAI tasks bar takes the green of the CPU bar', () => {

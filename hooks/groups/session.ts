@@ -1,7 +1,6 @@
 // The Claude session: context, plan windows, time, cost, tools, turn, model.
 import { formatClock, formatDuration } from '../format'
-import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, thinBar, toolRadial, toolRanking } from '../sections/stats'
-import { RESOURCE_COLORS } from '../sections/palette'
+import { OTHER_COLOR, RING_COLORS, effortCells, modelName, shortToolName, slicesFor, toolRanking, toolStackAcross, toolStackDown } from '../sections/stats'
 import { blank, compactUsageLines, softRule, usageLines } from '../sections/usage'
 import type { Cell, Line } from '../sections/usage'
 import { flushRight, wrapCells, wrapParts } from '../sections/wrap'
@@ -10,16 +9,6 @@ import type { Group, GroupContext } from './types'
 
 /** The cost stands out in green, the lighter shade of the CPU bar. */
 const COST_COLOR = '#68d391'
-/** The tools take the green of the CPU bar. */
-const SPARK_COLOR = RESOURCE_COLORS.cpu
-/** The unfilled part of a thin bar. */
-const TRACK_COLOR = '#4a5568'
-/** The radial chart of the tools is at most this many rows tall (and as many cells wide, twice over). */
-const CHART_ROWS = 6
-/** Cells between the radial chart and the list of tools beside it, in the strip. */
-const CHART_GAP = 3
-
-const joined = (cells: Cell[]): Line => ({ text: cells.map(cell => cell.text).join(''), cells })
 
 /**
  * A row drawn from cells. Where it would pass `columns` it goes on further rows, at its spaces, each run keeping its
@@ -53,57 +42,69 @@ const costRow = (ctx: GroupContext): Line[] => {
   return [...rows(cells, ctx.columns, ctx.budget), ...time]
 }
 
-/** At most this many tools get a row of their own; the rest are counted in one more. */
+/** At most this many rows of tools in each column; the tools that do not fit are counted in a last `+N more`. */
 const TOOL_ROWS = 6
-const NAME_WIDTH = 12
-/** In two columns a tool's name is cut at this many cells, so the bars keep some length. */
-const NAME_WIDTH_PAIRED = 9
-/** A column of the list is at least this many cells wide, or the list stays in one. */
-const COLUMN_MIN = 18
+/** A tool's name is cut at this many cells. */
+const NAME_WIDTH = 9
 /** Cells between the two columns of the list. */
 const COLUMN_GAP = 2
+/** The stacked bar standing up in the strip is at most this many rows tall. */
+const BAR_ROWS = 6
+/** Cells between the stacked bar and the list in the strip. */
+const BAR_GAP = 2
+/** The list in the strip is at least this many cells wide, or the bar stays out and the list takes the whole width. */
+const LIST_MIN = 12
 
 /**
- * One row per tool used, the most used first, like a process list: its name, a bar as long as its calls next to the
- * busiest tool's, and the count. The tool running now has a `▸` and its name lit; the others are dim.
- * `rings` of the tools wear the colour of their slice in the radial chart. `rowsLeft` caps the rows; what does not fit is counted in a last `+N more` row.
+ * The tools used, the most used first, one entry each, all of the same width: the dot of its slice (a `▸` while it
+ * runs, a blank where it has no slice), its name cut at 9 cells and its calls. The running tool's name is lit, the
+ * others dim. `named` of the tools wear the colour of their slice in the stacked bar. Nothing is returned where `width`
+ * leaves no room for a name of three cells.
  */
-const toolListRows = (ctx: GroupContext, rowsLeft: number, rings = 0, part?: { from: number; last: boolean }): Line[] => {
-  const all = toolRanking(ctx.stats.toolCounts ?? {})
-  const from = part?.from ?? 0
-  const ranking = all.slice(from)
-  if (ranking.length === 0 || rowsLeft < 1) return []
-
-  const cap = part ? rowsLeft : Math.min(TOOL_ROWS, rowsLeft)
-  const more = (part ? part.last : true) && ranking.length > cap && cap > 1
-  const listed = more ? cap - 1 : Math.min(cap, ranking.length)
-  const rest = ranking.length - listed
-  const busiest = all[0]?.count ?? 1
-  const name = Math.min(part ? NAME_WIDTH_PAIRED : NAME_WIDTH, Math.max(...ranking.slice(0, listed).map(tool => tool.name.length)))
-  const digits = String(busiest).length
-  const barWidth = ctx.columns - 2 - name - 1 - 1 - digits
-  if (barWidth < 4) return []
+const toolEntries = (ctx: GroupContext, width: number, named: number): Cell[][] => {
+  const ranking = toolRanking(ctx.stats.toolCounts ?? {})
+  const digits = String(ranking[0]?.count ?? 0).length
+  const name = Math.min(NAME_WIDTH, width - 2 - 1 - digits, Math.max(0, ...ranking.map(tool => tool.name.length)))
+  if (ranking.length === 0 || name < 3) return []
   const running = ctx.stats.runningTool && shortToolName(ctx.stats.runningTool)
 
-  const lines = ranking.slice(0, listed).map((tool, i) => {
-    const { fill, track } = thinBar(tool.count / busiest, barWidth)
-    // A tool that has a slice wears its colour: a dot (a `▸` while it runs) and its bar.
-    const rank = from + i
-    const color = rank < rings ? RING_COLORS[rank] : OTHER_COLOR
-
-    return joined([
-      { text: tool.name === running ? '▸ ' : rank < rings ? '● ' : '  ', color },
-      { text: tool.name.slice(0, name).padEnd(name), dimColor: tool.name !== running },
-      { text: ` ${fill}`, color },
-      { text: track, color: TRACK_COLOR },
-      { text: ` ${String(tool.count).padStart(digits)}` },
-    ])
-  })
-
-  return more ? [...lines, { text: `  +${rest} more`, dimColor: true }] : lines
+  return ranking.map((tool, rank) => [
+    { text: tool.name === running ? '▸ ' : rank < named ? '● ' : '  ', color: rank < named ? RING_COLORS[rank] : OTHER_COLOR },
+    { text: tool.name.slice(0, name).padEnd(name), dimColor: tool.name !== running },
+    { text: ` ${String(tool.count).padStart(digits)}` },
+  ])
 }
 
-/** `tools`, the calls so far and the tool running now, over the chart; on a narrow band it goes on a second row. */
+const widthOf = (cells: Cell[]): number => cells.reduce((sum, cell) => sum + cell.text.length, 0)
+
+/**
+ * The tools as a list, `width` cells across and at most `rowsLeft` rows: each with its name and its calls. In two columns,
+ * filled down the first and then the second, where both fit across; in one where they do not. The tools that do not fit
+ * are counted in a last `+N more`.
+ */
+const toolList = (ctx: GroupContext, width: number, rowsLeft: number, named: number): Line[] => {
+  const entries = toolEntries(ctx, width, named)
+  if (entries.length === 0 || rowsLeft < 1) return []
+
+  const entryWidth = widthOf(entries[0]!)
+  const paired = entries.length > 1 && 2 * entryWidth + COLUMN_GAP <= width
+  const capacity = paired ? 2 * rowsLeft : rowsLeft
+  const shown: Cell[][] =
+    entries.length > capacity && capacity > 1
+      ? [...entries.slice(0, capacity - 1), [{ text: `  +${entries.length - capacity + 1} more`, dimColor: true }]]
+      : entries.slice(0, capacity)
+  const height = paired ? Math.ceil(shown.length / 2) : shown.length
+
+  return Array.from({ length: height }, (_, r) => {
+    const left = shown[r] ?? []
+    const right = paired ? shown[r + height] : undefined
+    const cells = right ? [...left, { text: ' '.repeat(COLUMN_GAP + entryWidth - widthOf(left)) }, ...right] : left
+
+    return { text: cells.map(cell => cell.text).join(''), cells }
+  })
+}
+
+/** `tools`, the calls so far and the tool running now, over the bar; on a narrow band it goes on a second row. */
 const toolsHeader = (ctx: GroupContext): Line[] => {
   const { stats } = ctx
   const running = stats.runningTool ? ` ▸ ${shortToolName(stats.runningTool)}` : ''
@@ -115,95 +116,41 @@ const toolsHeader = (ctx: GroupContext): Line[] => {
   )
 }
 
-/** The radial chart of the tools, `rows` rows tall: a line of coloured cells for each row. */
-const radialLines = (ctx: GroupContext, rows: number, align?: 'center'): Line[] =>
-  toolRadial(
-    toolRanking(ctx.stats.toolCounts ?? {}).map(tool => tool.count),
-    rows,
-  ).map(cells => ({ text: cells.map(cell => cell.text).join(''), cells, align }))
+const counts = (ctx: GroupContext): number[] => toolRanking(ctx.stats.toolCounts ?? {}).map(tool => tool.count)
 
-/** How many tools the radial chart `rows` rows tall gives a slice: the list colours that many. */
-const ringsOf = (ctx: GroupContext, rows: number): number =>
-  Math.min(Object.keys(ctx.stats.toolCounts ?? {}).length > 0 ? toolRanking(ctx.stats.toolCounts ?? {}).length : 0, slicesFor(rows))
-
-/** The list beside the chart in the stacked band is at least this many cells wide, or the list goes under it. */
-const LIST_MIN = 18
-/** Cells between the chart and the list in the stacked band. */
-const STACKED_GAP = 1
+/** A line of coloured cells. */
+const cellsLine = (cells: Cell[]): Line => ({ text: cells.map(cell => cell.text).join(''), cells })
 
 /**
- * The tools in the stacked band: the header, then between two blank rows the radial chart at the left with the list
- * at its right (the chart as tall as the width leaves, centred beside the list); where the band is too narrow for both,
- * the chart is centred above the list.
+ * The tools in the stacked band: the header, the stacked bar lying across the whole width, a run for each tool in
+ * proportion to its calls, and under it the list, in two columns where they fit.
  */
 const toolsBlock = (ctx: GroupContext): Line[] => {
-  const rows = Math.min(CHART_ROWS, Math.floor((ctx.columns - STACKED_GAP - LIST_MIN) / 2))
-  if (rows >= 3 && Object.keys(ctx.stats.toolCounts ?? {}).length > 0) {
-    const chart = radialLines(ctx, rows)
-    const list = toolListRows({ ...ctx, columns: ctx.columns - rows * 2 - STACKED_GAP }, TOOL_ROWS, ringsOf(ctx, rows))
-    const height = Math.max(rows, list.length)
-    const top = Math.floor((height - rows) / 2)
-    const blankChart: Line = { text: ' '.repeat(rows * 2), cells: [{ text: ' '.repeat(rows * 2) }] }
-    const beside = Array.from({ length: height }, (_, r) => {
-      const left = chart[r - top] ?? blankChart
-      const cells = [...left.cells!, { text: ' '.repeat(STACKED_GAP) }, ...(list[r]?.cells ?? [{ text: list[r]?.text ?? '', dimColor: list[r]?.dimColor }])]
+  const bar = toolStackAcross(counts(ctx), ctx.columns)
+  const named = slicesFor(counts(ctx).length, ctx.columns)
 
-      return { text: cells.map(cell => cell.text).join(''), cells }
-    })
-
-    return [...toolsHeader(ctx), blank(), ...beside, blank()]
-  }
-
-  const wide = Math.min(CHART_ROWS, Math.floor(ctx.columns / 2))
-  const chart = radialLines(ctx, wide, 'center')
-
-  return [
-    ...toolsHeader(ctx),
-    ...(chart.length > 0 ? [blank(), ...chart, blank()] : []),
-    ...toolListRows(ctx, TOOL_ROWS, chart.length > 0 ? ringsOf(ctx, wide) : 0),
-  ]
+  return [...toolsHeader(ctx), ...(bar.length > 0 ? [cellsLine(bar)] : []), ...toolList(ctx, ctx.columns, TOOL_ROWS, named)]
 }
 
-/** Two columns of the list side by side, the first padded to `width` cells. */
-const pairedRows = (left: Line[], right: Line[], width: number): Line[] =>
-  left.map((line, r) => {
-    const pad = width - line.text.length
-    const cells = [...(line.cells ?? [{ text: line.text }]), { text: ' '.repeat(COLUMN_GAP + Math.max(0, pad)) }, ...(right[r]?.cells ?? [{ text: right[r]?.text ?? '' }])]
-
-    return { text: cells.map(cell => cell.text).join(''), cells }
-  })
-
 /**
- * The tools in the strip: the header over the full width, then a blank row, the radial chart with the list at its right, both as
- * tall as the rows left. Where there are not three rows or the width is too narrow for both, the list goes under the
- * header alone.
+ * The tools in the strip: the header over the full width, then the stacked bar standing up, a cell of colour for each
+ * row, with the list at its right, both as tall as the rows left. Where there are not two rows or the width is too
+ * narrow for both, the list goes under the header alone.
  */
 const toolsBeside = (ctx: GroupContext): Line[] => {
   const budget = ctx.budget ?? Number.POSITIVE_INFINITY
   const header = toolsHeader(ctx)
-  const rows = Math.min(CHART_ROWS, budget - header.length - 1, Math.floor(ctx.columns / 4))
-  const listWidth = ctx.columns - rows * 2 - CHART_GAP
-  const chart = rows >= 3 && listWidth >= 16 ? radialLines(ctx, rows) : []
-  if (chart.length === 0) return [...header, ...toolListRows(ctx, budget - header.length)].slice(0, budget)
+  const rowsLeft = Math.min(BAR_ROWS, budget - header.length)
+  const listWidth = ctx.columns - 1 - BAR_GAP
+  const bar = rowsLeft >= 2 && listWidth >= LIST_MIN ? toolStackDown(counts(ctx), rowsLeft) : []
+  if (bar.length === 0) {
+    return [...header, ...toolList(ctx, ctx.columns, Math.min(TOOL_ROWS, budget - header.length), 0)].slice(0, budget)
+  }
 
-  const rings = ringsOf(ctx, rows)
-  const total = Object.keys(ctx.stats.toolCounts ?? {}).length
-  const paired = total > rows && listWidth >= COLUMN_MIN * 2 + COLUMN_GAP
-  const half = Math.floor((listWidth - COLUMN_GAP) / 2)
-  const list = paired
-    ? pairedRows(
-        toolListRows({ ...ctx, columns: half }, rows, rings, { from: 0, last: false }),
-        toolListRows({ ...ctx, columns: listWidth - COLUMN_GAP - half }, rows, rings, { from: rows, last: true }),
-        half,
-      )
-    : toolListRows({ ...ctx, columns: listWidth }, rows, rings)
-  const beside = chart.map((line, r) => {
-    const cells = [...line.cells!, { text: ' '.repeat(CHART_GAP) }, ...(list[r]?.cells ?? [{ text: list[r]?.text ?? '', dimColor: list[r]?.dimColor }])]
+  const list = toolList(ctx, listWidth, rowsLeft, slicesFor(counts(ctx).length, rowsLeft))
+  const beside = bar.map((cell, r) => cellsLine([cell, ...(list[r] ? [{ text: ' '.repeat(BAR_GAP) }, ...list[r]!.cells!] : [])]))
 
-    return { text: cells.map(cell => cell.text).join(''), cells }
-  })
-
-  return [...header, blank(), ...beside]
+  return [...header, ...beside]
 }
 
 /** The current turn's time, or the last one's, at the right edge; nothing before the first turn. */
@@ -265,8 +212,8 @@ export const session: Group = {
       return [...lines, ...costRow(ctx), ...modelRow(ctx)].slice(0, ctx.budget ?? Number.POSITIVE_INFINITY)
     },
     aside: {
-      min: 34,
-      max: 56,
+      min: 20,
+      max: 36,
       lines: (ctx: GroupContext): Line[] => (ctx.usage ? toolsBeside(ctx) : []),
     },
   },
