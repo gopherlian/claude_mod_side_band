@@ -6,6 +6,8 @@ All notable changes to this mod are written here. The format follows
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-11-30
+
 ### Fixed
 - The strip fills the width of the window however wide it is: the columns no longer have a most width, the width left
   over is shared evenly among them and the bars grow with it. Before, in a wide window it stopped at 179 columns and
