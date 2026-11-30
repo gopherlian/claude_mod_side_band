@@ -100,15 +100,15 @@ test('there is no bar with nothing to show, nor one shorter than two cells', () 
   expect(slicesFor(0, 10)).toBe(0)
 })
 
-test('lying down the bar is `▬` runs, standing up it is one `┃` cell a row, each in its tool colour', () => {
+test('lying down the bar is `▬` runs, standing up it is one `▌` cell a row, each in its tool colour', () => {
   expect(toolStackAcross([3, 1], 8)).toEqual([
     { text: '▬▬▬▬▬▬', color: RING_COLORS[0] },
     { text: '▬▬', color: RING_COLORS[1] },
   ])
   expect(toolStackDown([3, 1], 4)).toEqual([
-    { text: '┃', color: RING_COLORS[0] },
-    { text: '┃', color: RING_COLORS[0] },
-    { text: '┃', color: RING_COLORS[0] },
-    { text: '┃', color: RING_COLORS[1] },
+    { text: '▌', color: RING_COLORS[0] },
+    { text: '▌', color: RING_COLORS[0] },
+    { text: '▌', color: RING_COLORS[0] },
+    { text: '▌', color: RING_COLORS[1] },
   ])
 })

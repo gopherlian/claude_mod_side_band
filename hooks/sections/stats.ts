@@ -113,6 +113,6 @@ export const toolStack = (counts: number[], cells: number): StackRun[] => {
 export const toolStackAcross = (counts: number[], cells: number): Cell[] =>
   toolStack(counts, cells).map(run => ({ text: '▬'.repeat(run.size), color: run.color }))
 
-/** The stacked bar standing up, `cells` tall: one `┃` cell for each row, in the colour of the tool that owns it. */
+/** The stacked bar standing up, `cells` tall: one `▌` cell for each row, in the colour of the tool that owns it. */
 export const toolStackDown = (counts: number[], cells: number): Cell[] =>
-  toolStack(counts, cells).flatMap(run => Array.from({ length: run.size }, () => ({ text: '┃', color: run.color })))
+  toolStack(counts, cells).flatMap(run => Array.from({ length: run.size }, () => ({ text: '▌', color: run.color })))

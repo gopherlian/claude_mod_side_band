@@ -74,10 +74,10 @@ pace.
   filled up to its level, then its word (`Opus 5.5 ●●●○○ high`): low 1, medium 2, high 3, xhigh 4, max 5.
 
 **R8b (strip).** In the strip the tools are the aside of the column (see [band](../band/spec.md) R15): the header over
-its whole width, then a stacked bar standing up at the left, one `┃` cell for each row, each run in its tool's colour
+its whole width, a blank row, then a stacked bar standing up at the left, one `▌` cell for each row, each run in its tool's colour
 and as tall as its share of the calls (the runs as in R8, rows for cells), with the list at its right, 2 cells away; the
-bar is as tall as the rows left, at most 6. With fewer than 2 rows left, or where the list would be under 12 cells wide,
-there is no bar and the list goes under the header, without dots. The list is as in R8: two columns where they fit, one
+bar is as tall as the rows left after the header and the blank row, at most 6. With fewer than 2 rows left, or where the
+list would be under 12 cells wide, there is no bar, nor blank row, and the list goes under the header, without dots. The list is as in R8: two columns where they fit, one
 where they do not. A band too narrow for a name of three cells draws no list.
 
 - *Given* calls of Bash 4, Read 2 and `mem_save` 1 in a band 30 cells wide, *Then* the bar is 17 cyan, 9 green and 4

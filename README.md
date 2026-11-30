@@ -224,7 +224,7 @@ From top to bottom:
    and a tool with few calls still shows). Then the list: one entry per tool used, the most used first, with its name
    (cut at 9 letters) and the number of times used (`● Bash 14`); the dot wears the colour of the tool's run, and the
    running tool has a `▸` instead of the dot. The list is in two columns where they fit, in one where they do not.
-   In the bottom band the bar stands up, `┃` cells from the top, with the list to its right. Then the
+   In the bottom band the bar stands up, `▌` cells from the top, under a blank row, with the list to its right. Then the
    current turn's time, or the last one's, at the right edge.
 6. **The model and the effort level**, under a faint rule: the model's short name and five pips filled up to the
    effort (`Opus 5.5 ●●●○○ high`).

@@ -133,14 +133,14 @@ const toolsBlock = (ctx: GroupContext): Line[] => {
 }
 
 /**
- * The tools in the strip: the header over the full width, then the stacked bar standing up, a cell of colour for each
+ * The tools in the strip: the header over the full width, a blank row, then the stacked bar standing up, a cell of colour for each
  * row, with the list at its right, both as tall as the rows left. Where there are not two rows or the width is too
  * narrow for both, the list goes under the header alone.
  */
 const toolsBeside = (ctx: GroupContext): Line[] => {
   const budget = ctx.budget ?? Number.POSITIVE_INFINITY
   const header = toolsHeader(ctx)
-  const rowsLeft = Math.min(BAR_ROWS, budget - header.length)
+  const rowsLeft = Math.min(BAR_ROWS, budget - header.length - 1)
   const listWidth = ctx.columns - 1 - BAR_GAP
   const bar = rowsLeft >= 2 && listWidth >= LIST_MIN ? toolStackDown(counts(ctx), rowsLeft) : []
   if (bar.length === 0) {
@@ -150,7 +150,7 @@ const toolsBeside = (ctx: GroupContext): Line[] => {
   const list = toolList(ctx, listWidth, rowsLeft, slicesFor(counts(ctx).length, rowsLeft))
   const beside = bar.map((cell, r) => cellsLine([cell, ...(list[r] ? [{ text: ' '.repeat(BAR_GAP) }, ...list[r]!.cells!] : [])]))
 
-  return [...header, ...beside]
+  return [...header, blank(), ...beside]
 }
 
 /** The current turn's time, or the last one's, at the right edge; nothing before the first turn. */

@@ -185,8 +185,8 @@ test('every column is cut at the bottom to the rows given, keeping what comes fi
 
 test('after the columns, the credit, if all of it fits below a blank row', () => {
   const credit = creditLines(99)
-  const withCredit = arrangeStrip(ctx(), 8 + 1 + credit.length, groups, credit)
-  const without = arrangeStrip(ctx(), 8 + credit.length, groups, credit)
+  const withCredit = arrangeStrip(ctx(), 9 + 1 + credit.length, groups, credit)
+  const without = arrangeStrip(ctx(), 9 + credit.length, groups, credit)
 
   expect(texts(withCredit).slice(-credit.length)).toEqual(texts(credit))
   expect(texts(withCredit)[withCredit.length - credit.length - 1]!.trim()).toBe('')
@@ -194,7 +194,7 @@ test('after the columns, the credit, if all of it fits below a blank row', () =>
 })
 
 test('with no credit given, nothing follows the columns', () => {
-  expect(arrangeStrip(ctx(), 20)).toHaveLength(8)
+  expect(arrangeStrip(ctx(), 20)).toHaveLength(9)
 })
 
 test('there is no (*) in the strip', () => {
@@ -258,8 +258,9 @@ test('Claude and System draw their aside to the right of their rows, under one r
 
   expect(claude[0]).toMatch(/^━━ Claude ━+$/)
   expect(claude[1]).toMatch(/^Context .* 17% {2}tools 42 calls/)
-  expect(claude[2]).toMatch(/2h30m {2}┃ {2}● Bash 30 {2}/)
-  expect(claude[3]).toMatch(/┃ {2}● Read +8/)
+  expect(claude[2]).toMatch(/2h30m +$/)
+  expect(claude[3]).toMatch(/▌ {2}● Bash 30 {2}/)
+  expect(claude[4]).toMatch(/▌ {2}● Read +8/)
   expect(machine[0]).toMatch(/^━━ System ━+$/)
   expect(machine[1]).toMatch(/^CPU .*% {2} +1 running$/)
   expect(machine[2]).toMatch(/^GPU .*% {2} +web$/)
